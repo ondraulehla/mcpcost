@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { latestRun, sitemapChunkLines } from '../lib/db';
 import { CHUNK } from './sitemap.xml';
 import { FIXES } from '../lib/fixes';
+import { crawlerData } from '../lib/crawlers';
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -12,8 +13,10 @@ export const GET: APIRoute = async ({ params, site }) => {
   let lines: string;
   if (params.chunk === 'pages') {
     const run = await latestRun(['topHosts', 'changes', 'heaviest']);
+    // The crawler pages; a database without the counts table yet gives none.
+    const crawlers = await crawlerData().then((d) => d.crawlers, () => []);
     const lastmod = run?.probedAt.slice(0, 10) ?? new Date().toISOString().slice(0, 10);
-    lines = ['/', '/tokens', '/servers', '/statistics', '/hosts', '/check', '/methodology', '/report', '/report/2026-10', '/connect', '/privacy', '/terms', '/errors', ...FIXES.map((f) => `/errors/${f.slug}`)].map((p) => `  <url><loc>${escape(`${base}${p}`)}</loc><lastmod>${lastmod}</lastmod></url>`).join('\n');
+    lines = ['/', '/tokens', '/servers', '/statistics', '/hosts', '/check', '/methodology', '/report', '/report/2026-10', '/connect', '/privacy', '/terms', '/errors', ...FIXES.map((f) => `/errors/${f.slug}`), '/crawlers', ...crawlers.map((c) => `/crawlers/${c.slug}`)].map((p) => `  <url><loc>${escape(`${base}${p}`)}</loc><lastmod>${lastmod}</lastmod></url>`).join('\n');
   } else {
     const n = Number(params.chunk);
     if (!/^\d{1,9}$/.test(params.chunk ?? '')) return new Response('Not found', { status: 404 });

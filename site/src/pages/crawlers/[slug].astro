@@ -1,0 +1,93 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { crawlerData, perDay } from '../../lib/crawlers';
+import { num } from '../../lib/format';
+
+// One page per crawler that calls this board's own MCP server (src/lib/crawlers.ts): the name a publisher finds in a
+// server log, what the crawler says it is, and what it sent here. The counts change once a day.
+const { crawlers, measured } = await crawlerData();
+const c = crawlers.find((x) => x.slug === Astro.params.slug);
+if (!c) return new Response('Not found', { status: 404 });
+Astro.response.headers.set('cache-control', 'public, max-age=3600, s-maxage=86400');
+
+const others = crawlers.filter((x) => x.slug !== c.slug).slice(0, 12);
+const ownTools = c.tools.filter((t) => t.tool !== 'unknown');
+const unknownCalls = c.tools.find((t) => t.tool === 'unknown')?.calls ?? 0;
+const plural = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;
+
+const what = `${c.name} is a crawler that calls public MCP servers. It called the MCP server of this board on ${plural(c.days, 'day', 'days')} between ${c.first} and ${c.last}, with about ${perDay(c)} requests on a day that it came.${c.url ? ` Its User-Agent gives the address ${c.url}.` : ''}`;
+const callsText =
+  c.calls > 0
+    ? `Yes, at this server. It made ${plural(c.calls, 'tool call', 'tool calls')} in ${plural(c.days, 'day', 'days')}.${ownTools.length ? ` The tools: ${ownTools.map((t) => `${t.tool} (${num(t.calls)})`).join(', ')}.` : ''}${unknownCalls ? ` ${plural(unknownCalls, 'call', 'calls')} went to a tool name that the server does not have.` : ''}`
+    : `Not at this server. In ${plural(c.days, 'day', 'days')} it sent ${plural(c.requests, 'request', 'requests')} and none was a tool call.${c.saysNoCalls ? ' Its User-Agent says that it calls no tools, and the counts agree.' : ''}`;
+const stop = `${c.url ? `Read the page at ${c.url}: it can give an opt-out. ` : ''}You can also refuse its User-Agent at your edge or in your server. A crawler that cannot reach your server can list it as down, or take it out of its directory.`;
+const faq = [
+  { q: `What is ${c.name} in my server log?`, a: what },
+  { q: `Does ${c.name} call tools?`, a: callsText },
+  { q: `How do I stop ${c.name}?`, a: stop }
+];
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  dateModified: measured.last
+};
+---
+
+<Layout title={`${c.name}: the MCP crawler in your server log`} description={`${what} ${c.calls > 0 ? `It made ${plural(c.calls, 'tool call', 'tool calls')}.` : 'It made no tool call.'}`.slice(0, 300)} jsonld={jsonld}>
+  <p class="kicker">mcp crawlers · probes</p>
+  <h1 class="crawler-h break">{c.name}</h1>
+  <p class="lede">{what}</p>
+
+  <section class="panel" aria-labelledby="says-h">
+    <h2 id="says-h" class="panel-title">What it says it is</h2>
+    <p>The <code>User-Agent</code> of its requests{c.agents.length > 1 ? `, ${num(c.agents.length)} texts` : ''}:</p>
+    {c.agents.map((a) => <pre class="agent">{a}</pre>)}
+    <dl class="facts">
+      {c.url && <><dt>Address</dt><dd><a href={c.url} rel="nofollow noopener" class="break">{c.url}</a></dd></>}
+      {c.clients.length > 0 && <><dt>Client name</dt><dd>In <code>initialize</code> it gives the name {c.clients.map((n, i) => <>{i ? ', ' : ''}<span class="mono break">{n}</span></>)}.</dd></>}
+    </dl>
+    <p class="muted small">These texts are the crawler's own words. An e-mail address in them is cut out. Any client can send any <code>User-Agent</code>, so the name is not proof of who sent a request.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="sent-h">
+    <h2 id="sent-h" class="panel-title">What it sent <small>{c.first} to {c.last}</small></h2>
+    <dl class="facts">
+      <dt>Days</dt><dd>{num(c.days)} of the {num(measured.days)} days with counts.</dd>
+      <dt>Requests</dt><dd>{num(c.requests)}, about {perDay(c)} on a day that it came.</dd>
+      <dt>initialize</dt><dd>{num(c.initialize)}</dd>
+      <dt>tools/list</dt><dd>{num(c.lists)}</dd>
+      <dt>tools/call</dt><dd>{num(c.calls)}</dd>
+      <dt>GET</dt><dd>{num(c.gets)}{c.gets > 0 && <span class="muted"> · a request for the event stream, or a check that the address answers</span>}</dd>
+      {c.rest > 0 && <><dt>Other</dt><dd>{num(c.rest)}<span class="muted"> · other MCP methods, such as <code>ping</code>, <code>resources/list</code> and <code>prompts/list</code></span></dd></>}
+    </dl>
+  </section>
+
+  <section class="panel" aria-labelledby="calls-h">
+    <h2 id="calls-h" class="panel-title">Does it call tools?</h2>
+    <p>{callsText}</p>
+    {c.calls > 0 && <p>A tool call runs the code of the tool. The tools of this server only read, so a call costs nothing here. If a tool of yours costs money or changes data and needs no sign-in, give it one, or expect calls from crawlers.</p>}
+    {c.calls === 0 && <p>A crawler that sends <code>initialize</code> and <code>tools/list</code> reads what your server is and which tools it has. It runs no tool and reads no data of your users.</p>}
+  </section>
+
+  <section class="panel" aria-labelledby="stop-h">
+    <h2 id="stop-h" class="panel-title">You see it in your log</h2>
+    <p>{stop}</p>
+    <p class="muted small">The counts come from one server, this board's own endpoint <span class="mono">https://mcpcost.ulehla.dev/mcp</span>, since {measured.first}. A crawler can do more, or less, at your server. You run this crawler and a fact is wrong? Open an issue at <a href="https://github.com/ondraulehla/mcpcost/issues" rel="noopener">github.com/ondraulehla/mcpcost</a>.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="more-h">
+    <h2 id="more-h" class="panel-title">Other crawlers</h2>
+    <ul class="cols">
+      {others.map((o) => <li><a href={`/crawlers/${o.slug}`} class="break">{o.name}</a> <span class="faint mono small">{perDay(o)} a day</span></li>)}
+    </ul>
+    <p class="muted small"><a href="/crawlers">All {num(crawlers.length)} crawlers</a>. What the board keeps about a request: the <a href="/privacy">privacy policy</a>.</p>
+  </section>
+</Layout>
+
+<style>
+  .crawler-h { font-family: var(--font-mono); font-size: clamp(1.5rem, 4vw, 2.4rem); font-weight: 600; line-height: 1.2; margin: 0.75rem 0 0; }
+  .agent { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cols { columns: 2 18rem; column-gap: 2rem; padding-left: 1.1rem; }
+  .cols li { break-inside: avoid; margin: 0 0 0.3rem; }
+</style>

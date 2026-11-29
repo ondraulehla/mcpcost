@@ -1,0 +1,78 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { crawlerData, perDay } from '../../lib/crawlers';
+import { num } from '../../lib/format';
+
+// The crawlers and probes that call this board's own MCP server (src/lib/crawlers.ts). The counts change once a day.
+Astro.response.headers.set('cache-control', 'public, max-age=3600, s-maxage=86400');
+const { crawlers, shown, measured } = await crawlerData();
+const callers = crawlers.filter((c) => c.calls > 0);
+const share = measured.requests ? Math.round((shown / measured.requests) * 100) : 0;
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Crawlers and probes that call public MCP servers',
+  itemListElement: crawlers.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, url: `https://mcpcost.ulehla.dev/crawlers/${c.slug}` }))
+};
+---
+
+<Layout title="MCP crawlers and probes: who calls a public MCP server" description={`${num(crawlers.length)} crawlers, directories and monitors called one public MCP server in ${num(measured.days)} days. What each one says it is, what it sends, and which ones call tools.`} jsonld={jsonld}>
+  <p class="kicker">mcp crawlers · probes</p>
+  <h1 class="poster">Who calls an MCP server</h1>
+  <p class="lede">
+    A public MCP server gets most of its requests from machines: directories, monitors and research crawlers that walk the MCP registry.
+    This page lists the ones that called this board's own MCP server, with what each one says it is and what it sent.
+  </p>
+
+  <section class="panel" aria-labelledby="list-h">
+    <h2 id="list-h" class="panel-title">The crawlers <small>{measured.first} to {measured.last}</small></h2>
+    {crawlers.length === 0 && <p>There are no counts yet.</p>}
+    {crawlers.length > 0 && (
+      <>
+        <p>
+          {num(crawlers.length)} crawlers that name themselves sent {num(shown)} of the {num(measured.requests)} requests to <span class="mono">/mcp</span> in {num(measured.days)} days, {share} %.
+          {callers.length > 0 && <> {num(callers.length)} of them called a tool. The others sent <code>initialize</code> and <code>tools/list</code> only.</>}
+        </p>
+        <table class="crawlers">
+          <thead><tr><th>Crawler</th><th class="n">Days</th><th class="n">Requests a day</th><th class="n">Tool calls</th></tr></thead>
+          <tbody>
+            {crawlers.map((c) => (
+              <tr>
+                <td>
+                  <a href={`/crawlers/${c.slug}`} class="break">{c.name}</a>
+                  {c.url && <><br /><span class="faint mono small break">{c.url.replace(/^https?:\/\//, '')}</span></>}
+                </td>
+                <td class="n">{num(c.days)}</td>
+                <td class="n">{perDay(c)}</td>
+                <td class="n">{c.calls > 0 ? num(c.calls) : <span class="faint">none</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    )}
+  </section>
+
+  <section class="panel" aria-labelledby="read-h">
+    <h2 id="read-h" class="panel-title">How to read this</h2>
+    <dl class="facts">
+      <dt>One server</dt><dd>The counts come from one endpoint, <span class="mono">https://mcpcost.ulehla.dev/mcp</span>, since {measured.first}. They say what a crawler sent here. A crawler can do more, or less, at your server.</dd>
+      <dt>Who is in the list</dt><dd>A client whose <code>User-Agent</code> gives an address or says what it does, and that came on two days or more. Library names such as <span class="mono">node</span> or <span class="mono">python-httpx</span>, browsers, the MCP clients of people and clients with no name are not shown: {num(measured.requests - shown)} requests.</dd>
+      <dt>Requests a day</dt><dd>The requests of a crawler on the days it came. A request is one HTTP request to the endpoint: <code>initialize</code>, <code>tools/list</code>, a tool call or a <code>GET</code>.</dd>
+      <dt>Tool calls</dt><dd>A <code>tools/call</code> runs the code of a tool. All five tools of this server only read. If a tool of yours costs money or changes data and needs no sign-in, a crawler can start it.</dd>
+      <dt>What is kept</dt><dd>A count for each day, client name and kind of request. No address and no arguments: see the <a href="/privacy">privacy policy</a>.</dd>
+    </dl>
+    <p class="muted small">You run one of these crawlers and a fact here is wrong? Open an issue at <a href="https://github.com/ondraulehla/mcpcost/issues" rel="noopener">github.com/ondraulehla/mcpcost</a>. The board itself is such a crawler: <a href="/methodology">how its probe works</a>.</p>
+  </section>
+</Layout>
+
+<style>
+  .crawlers { width: 100%; border-collapse: collapse; margin: 0.75rem 0 0; }
+  .crawlers th, .crawlers td { text-align: left; vertical-align: top; padding: 0.55rem 0.75rem 0.55rem 0; border-top: 1px solid var(--line); }
+  .crawlers th { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); border-top: 0; }
+  .crawlers .n { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
+  .crawlers .n:last-child { padding-right: 0; }
+  @media (max-width: 560px) {
+    .crawlers th:nth-child(2), .crawlers td:nth-child(2) { display: none; }
+  }
+</style>

@@ -83,6 +83,7 @@ The plugin adds one skill, `/mcpcost:measure`, which runs `npx mcpcost` on your 
 - **Hosts**: the 500 biggest publishers with how many distinct tool sets they actually serve
 - **Report**: one page a month, *The state of the MCP registry*, read from the daily runs, with a CC BY 4.0 dataset of every server
 - **Errors**: `/errors` has one page per start-up error of PyPI servers after mcp 2.0, the Python SDK (`No module named 'mcp.server.fastmcp'` and four more): the cause, the fix, and the registry servers that stop with it in the newest run. The texts and the fixes are in `site/src/lib/fixes.ts`
+- **Crawlers**: `/crawlers` lists the crawlers, directories and monitors that call the board's own MCP server, with one page for each: what its User-Agent says, how many requests it sends a day, and if it calls tools. The counts are the table `mcp_use` (`site/src/lib/mcp-use.ts`); the rules for who is shown are in `site/src/lib/crawlers.ts`
 
 ## For agents and scripts
 
