@@ -108,7 +108,7 @@ const TOOLS = [
     name: 'lookup_server',
     title: 'Look up a registry server on the board',
     description:
-      'Reads the public board\'s latest daily probe of one server in the official MCP registry: status, how a client gets access, the exact Claude token cost of its tool definitions, tool count, latency and the history of changes. Instant, no connection to the server, with a registry name or with the endpoint URL as the registry lists it. Use it when the server is in the registry; use search_servers when you do not know its name, and measure_server to probe a URL or a local command here and now. A name or URL that is not on the board returns isError with a short message that points to measure_server.',
+      'Reads the public board\'s latest daily probe of one server in the official MCP registry: status, how a client gets access, the exact Claude token cost of its tool definitions, tool count, latency and the history of changes. Instant, no connection to the server, with a registry name or with the endpoint URL as the registry lists it. Use it when the server is in the registry; use search_servers when you do not know its name, and measure_server to probe a URL or a local command here and now. A server that needs sign-in has no token count of its own on the board: fromPackage then gives the count of the publisher\'s own package when the board measured one, and measureYourself gives the commands for a count with your own sign-in. A name or URL that is not on the board returns isError with a short message that points to measure_server.',
     annotations: READ_ONLY,
     inputSchema: {
       type: 'object',
@@ -145,7 +145,7 @@ const TOOLS = [
     name: 'search_servers',
     title: 'Search the board',
     description:
-      'Finds servers on the public board by words in their name, title, description or host, with optional filters, sorted by exact Claude token cost (highest first) by default. With no query and no filter it ranks the whole board, so page 1 is the most expensive servers in the registry and sort=claude-asc the cheapest. Use it to discover servers or to rank them by cost; use lookup_server once you have a name, compare_servers for a few side by side, registry_summary for the totals. Returns up to twenty servers per page with name, host, status, tool count and tokens; `hasNext` says whether a next page exists.',
+      'Finds servers on the public board by words in their name, title, description or host, with optional filters, sorted by exact Claude token cost (highest first) by default. A word matches as a prefix, so one search for postgres also finds postgresql: do not send a second search for a longer form of the same word. With no query and no filter it ranks the whole board, so page 1 is the most expensive servers in the registry and sort=claude-asc the cheapest. A cheapest-first sort leaves out the servers that list no tools. Use it to discover servers or to rank them by cost; use lookup_server once you have a name, compare_servers for a few side by side, registry_summary for the totals. Returns up to twenty servers per page with name, host, status, tool count and tokens; `hasNext` says whether a next page exists.',
     annotations: READ_ONLY,
     inputSchema: {
       type: 'object',
@@ -194,7 +194,7 @@ const TOOLS = [
     name: 'compare_servers',
     title: 'Compare servers side by side',
     description:
-      'Puts two to five servers next to each other from the board\'s latest daily probe: status, how a client gets in, tool count, token cost (exact in Claude when counted, else the estimate), share of a 200k window and initialize latency, with the cheapest, the most expensive and the spread. Use it to choose between servers that do the same job; use lookup_server for the full record of one server, search_servers to find candidates, and measure_server to measure a server that is not in the registry. Instant, no connection to the servers, with registry names or endpoint URLs as the registry lists them. A name the board does not know gets a row with status "unknown" and the comparison goes on. format picks the text layout (JSON, a Markdown table, or CSV to paste into a spreadsheet); the structured content is always JSON.',
+      'Puts two to five servers next to each other from the board\'s latest daily probe: status, how a client gets in, tool count, token cost (exact in Claude when counted, else the estimate), share of a 200k window and initialize latency, with the cheapest, the most expensive and the spread. A server that needs sign-in is compared by the count of its publisher\'s package when the board has one; its row then has source "package". Use it to choose between servers that do the same job; use lookup_server for the full record of one server, search_servers to find candidates, and measure_server to measure a server that is not in the registry. Instant, no connection to the servers, with registry names or endpoint URLs as the registry lists them. A name the board does not know gets a row with status "unknown" and the comparison goes on. format picks the text layout (JSON, a Markdown table, or CSV to paste into a spreadsheet); the structured content is always JSON.',
     annotations: READ_ONLY,
     inputSchema: {
       type: 'object',
@@ -223,6 +223,8 @@ const TOOLS = [
               toolsTokens: { type: 'integer', description: 'o200k_base estimate' },
               tokens: { type: 'integer', description: 'The number compared: the exact count when it exists, else the estimate' },
               exact: { type: 'boolean', description: 'Whether tokens is the exact count' },
+              source: { type: 'string', description: "Where tokens and toolCount are from: \"server\" for the server's own tools/list, \"package\" for the publisher's package of a server that needs sign-in. Say so when you give a package number." },
+              package: { type: 'string', description: "The publisher's package, when source is package" },
               shareOf200k: { type: 'number' },
               initMs: { type: 'integer' },
               protocolVersion: { type: 'string' },
@@ -324,7 +326,11 @@ async function call(name: string, a: Args) {
       if (query) u.searchParams.set('q', query);
       const status = str(a, 'status');
       if (status) u.searchParams.set('status', status);
-      u.searchParams.set('sort', str(a, 'sort') ?? 'claude');
+      const sort = str(a, 'sort') ?? 'claude';
+      u.searchParams.set('sort', sort);
+      // Cheapest first: a server that lists no tools costs 0 tokens and would fill the top of the list. It has nothing
+      // to count, so the band from 1 token leaves it out, as the board's own MCP server does.
+      if (sort === 'claude-asc' || sort === 'tokens-asc') u.searchParams.set('tokens', '1-');
       u.searchParams.set('page', String(num(a, 'page') ?? 1));
       u.searchParams.set('per_page', '20');
       const res = await fetch(u, { headers: { accept: 'application/json', 'user-agent': `mcpcost/${VERSION}` } });

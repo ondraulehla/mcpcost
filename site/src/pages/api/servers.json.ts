@@ -3,7 +3,7 @@ import { listServers, SORTS, DEFAULT_SORT, MAX_NUMBERED_PAGE, decodeCursor, enco
 
 /**
  * A page of servers with the same filters as /servers: q, status, host, protocol,
- * transport, sort, page. Page numbers go to 20; after that pass the `next`
+ * transport, tokens (a band of the shown token count, `lo-hi` with either end empty), sort, page. Page numbers go to 20; after that pass the `next`
  * cursor from the previous answer as `cursor`.
  */
 export const GET: APIRoute = async ({ url }) => {
@@ -18,6 +18,7 @@ export const GET: APIRoute = async ({ url }) => {
     host: p.get('host') ?? '',
     protocol: p.get('protocol') ?? '',
     transport: p.get('transport') ?? '',
+    tokens: p.get('tokens') ?? '',
     sort,
     page: Number(p.get('page') ?? '1') || 1,
     perPage: Number(p.get('per_page') ?? '50') || 50
