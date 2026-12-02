@@ -90,4 +90,45 @@ describe('the tools of the MCP server', () => {
       expect(t.annotations, t.name).toMatchObject({ title: t.title, readOnlyHint: true, destructiveHint: false, openWorldHint: true });
     }
   });
+
+  it('give the count of the publisher\'s package, and the way to a count of your own, for a server that needs sign-in', async () => {
+    // As com.notion/mcp on 2026-12-02: the remote server needs sign-in, and the board started the publisher's npm package.
+    db.sql
+      .prepare(
+        "INSERT INTO servers (name, title, url, host, transport, probed_at, status, auth_scheme, derived_package, derived_registry, derived_status, derived_probed_at, derived_tool_count, derived_tools_tokens, derived_claude_tokens) VALUES ('com.gated/mcp', 'Gated', 'https://mcp.gated.example/mcp', 'mcp.gated.example', 'streamable-http', '2026-12-01T12:00:00.000Z', 'auth', 'Bearer', '@gated/mcp-server', 'npm', 'ok', '2026-11-30T10:00:00.000Z', 24, 17140, 33274)"
+      )
+      .run();
+    const tools = (await rpc('tools/list')).result?.tools as Tool[];
+    const { result } = await rpc('tools/call', { name: 'lookup_server', arguments: { nameOrUrl: 'com.gated/mcp' } });
+    const out = result?.structuredContent as Record<string, unknown>;
+    expect(out).toMatchObject({ status: 'auth', claudeTokens: null, fromPackage: { package: '@gated/mcp-server', registry: 'npm', status: 'ok', toolCount: 24, claudeTokens: 33274, toolsTokens: 17140, probedAt: '2026-11-30T10:00:00.000Z' } });
+    expect(out.measureYourself).toContain('npx mcpcost auth https://mcp.gated.example/mcp');
+    expect(out.measureYourself).toContain('npx mcpcost --url https://mcp.gated.example/mcp');
+    const validate = new Ajv({ strict: false, allErrors: true }).compile(tools.find((t) => t.name === 'lookup_server')!.outputSchema);
+    expect(validate(out), JSON.stringify(validate.errors)).toBe(true);
+    // No package on the board: only the way to a count of your own.
+    const beta = (await rpc('tools/call', { name: 'lookup_server', arguments: { nameOrUrl: 'io.github.two/beta' } })).result?.structuredContent as Record<string, unknown>;
+    expect(beta.fromPackage).toBeUndefined();
+    expect(beta.measureYourself).toContain('npx mcpcost auth https://beta.example/mcp');
+    // A server with a count of its own gets neither.
+    const alpha = (await rpc('tools/call', { name: 'lookup_server', arguments: { nameOrUrl: 'io.github.one/alpha' } })).result?.structuredContent as Record<string, unknown>;
+    expect(alpha.fromPackage).toBeUndefined();
+    expect(alpha.measureYourself).toBeUndefined();
+  });
+
+  it('leave a server with no tools out of a cheapest-first search, and say so', async () => {
+    db.sql
+      .prepare("INSERT INTO servers (name, title, url, host, transport, probed_at, status, tool_count, tools_tokens, claude_tokens) VALUES ('io.github.zero/empty', 'Empty', 'https://empty.example/mcp', 'empty.example', 'streamable-http', '2026-12-01T12:00:00.000Z', 'ok', 0, 0, 0)")
+      .run();
+    const names = async (args: object) => {
+      const out = (await rpc('tools/call', { name: 'search_servers', arguments: args })).result?.structuredContent as { servers: Array<{ name: string }>; note?: string };
+      return { names: out.servers.map((x) => x.name), note: out.note };
+    };
+    const cheapest = await names({ sort: 'claude-asc' });
+    expect(cheapest.names).toEqual(['io.github.one/alpha']);
+    expect(cheapest.note).toMatch(/no tools/);
+    const all = await names({});
+    expect(all.names).toContain('io.github.zero/empty');
+    expect(all.note).toBeUndefined();
+  });
 });
