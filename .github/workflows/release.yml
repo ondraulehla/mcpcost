@@ -121,6 +121,8 @@ jobs:
       - name: Validate server.json before anything is published
         run: ./mcp-publisher validate release/server.json
       - name: Publish to npm
+        # The path starts with ./ on purpose: npm reads "release/mcpcost-0.3.5.tgz" as the GitHub repository of a user
+        # named release, and asks git for it (the first release run, 2026-12-02, stopped there with nothing published).
         run: |
           npm --version
           if [ "$(printf '%s\n' 11.5.1 "$(npm --version)" | sort -V | head -n 1)" != 11.5.1 ]; then
@@ -130,13 +132,13 @@ jobs:
           if [ "$(npm view "mcpcost@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
             echo "::notice::mcpcost $VERSION is on npm already, so this run does not publish it again."
           elif [ "$DRY_RUN" = true ]; then
-            npm publish "release/mcpcost-$VERSION.tgz" --provenance --dry-run 2>&1 | tee "$RUNNER_TEMP/npm.log"
+            npm publish "./release/mcpcost-$VERSION.tgz" --provenance --dry-run 2>&1 | tee "$RUNNER_TEMP/npm.log"
             # Without a trusted publisher that matches this workflow, npm gets no token and says so.
             if grep -q 'requires you to be logged in' "$RUNNER_TEMP/npm.log"; then
               echo "::warning::npm did not accept this workflow as a trusted publisher of mcpcost. Check the setting on npmjs.com (README, Releases)."
             fi
           else
-            npm publish "release/mcpcost-$VERSION.tgz" --provenance || {
+            npm publish "./release/mcpcost-$VERSION.tgz" --provenance || {
               echo "::error::npm publish failed. After ENEEDAUTH, E401, E403 or E404, check the trusted publisher of mcpcost on npmjs.com (README, Releases)."
               exit 1
             }
