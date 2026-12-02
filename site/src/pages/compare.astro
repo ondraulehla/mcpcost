@@ -93,7 +93,7 @@ const why = (r: CompareRow): string => (r.status === 'unknown' ? 'not on the boa
               <th scope="row">Tokens<span class="sub">context the tool definitions take in Claude</span></th>
               {rows.map((r) => (
                 <td class={`num ${r === cheapest && dearest ? 'best' : ''} ${r === dearest && cheapest ? 'worst' : ''}`}>
-                  {r.tokens == null ? <span class="none" title={why(r)}>—</span> : <><b>{r.exact ? '' : '≈ '}{num(r.tokens)}</b><span class="sub">{r.exact ? 'exact, count_tokens' : 'estimate, o200k_base'}{r === cheapest && dearest ? ' · cheapest' : ''}{r === dearest && cheapest ? ' · most expensive' : ''}</span></>}
+                  {r.tokens == null ? <span class="none" title={why(r)}>—</span> : <><b>{r.exact ? '' : '≈ '}{num(r.tokens)}</b><span class="sub">{r.source === 'package' ? `publisher's package ${r.package ?? ''}, ${r.exact ? 'exact' : 'estimate'}` : r.exact ? 'exact, count_tokens' : 'estimate, o200k_base'}{r === cheapest && dearest ? ' · cheapest' : ''}{r === dearest && cheapest ? ' · most expensive' : ''}</span></>}
                 </td>
               ))}
             </tr>
@@ -117,7 +117,7 @@ const why = (r: CompareRow): string => (r.status === 'unknown' ? 'not on the boa
         </table>
       </div>
 
-      <p class="muted small cmp-note">A number with ≈ is the o200k_base estimate; the others are exact Claude counts. A dash has a reason on hover. The same comparison for an agent: the tool <code>compare_servers</code> of <code>https://mcpcost.ulehla.dev/mcp</code> with <code>{mcpArgs}</code>, also as CSV with <code>"format": "csv"</code>.</p>
+      <p class="muted small cmp-note">A number with ≈ is the o200k_base estimate; the others are exact Claude counts. A server that needs sign-in is compared by the count of its publisher's package when the board has one, and its cell says so: the remote server can list other tools. A dash has a reason on hover. The same comparison for an agent: the tool <code>compare_servers</code> of <code>https://mcpcost.ulehla.dev/mcp</code> with <code>{mcpArgs}</code>, also as CSV with <code>"format": "csv"</code>.</p>
     </>
   )}
 

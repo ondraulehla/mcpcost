@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { bundleOf, getHistory, getServer, listingsOf } from '../../../lib/db';
 import { label } from '../../../lib/format';
+import { gatedExtras } from '../../../lib/gated';
 
 /** One server as JSON: the latest probe plus its history. */
 export const GET: APIRoute = async ({ params, site }) => {
@@ -40,7 +41,9 @@ export const GET: APIRoute = async ({ params, site }) => {
       claudeError: server.claude_error,
       toolsTokens: server.tools_tokens,
       shareOf200k: (server.claude_tokens ?? server.tools_tokens) != null ? Number((((server.claude_tokens ?? server.tools_tokens)! / 200_000) * 100).toFixed(2)) : null,
-      fields: { claudeTokens: 'exact, Anthropic count_tokens, names as published', claudeTokensClaudeCode: 'exact, with the mcp__<server>__ prefix', toolsTokens: 'estimate, o200k_base over compact JSON' },
+      // For a server that needs sign-in: the count of the publisher's package, and how to get a count of your own.
+      ...gatedExtras(server),
+      fields: { claudeTokens: 'exact, Anthropic count_tokens, names as published', claudeTokensClaudeCode: 'exact, with the mcp__<server>__ prefix', toolsTokens: 'estimate, o200k_base over compact JSON', fromPackage: "for a server that needs sign-in: the tool definitions of the publisher's own package, started with placeholder values; the remote server can list other tools" },
       instructionsChars: server.instructions_chars,
       topTools: server.top_tools ? JSON.parse(server.top_tools) : null,
       toolsetSiblings: server.toolset_siblings,

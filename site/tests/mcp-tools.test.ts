@@ -131,4 +131,33 @@ describe('the tools of the MCP server', () => {
     expect(all.names).toContain('io.github.zero/empty');
     expect(all.note).toBeUndefined();
   });
+
+  it('carry the package count of a server that needs sign-in in the search rows and in the comparison', async () => {
+    db.sql
+      .prepare(
+        "INSERT INTO servers (name, title, description, url, host, transport, probed_at, status, auth_scheme, derived_package, derived_registry, derived_status, derived_probed_at, derived_tool_count, derived_tools_tokens, derived_claude_tokens) VALUES ('com.gated/mcp', 'Gated', 'A gated notes server', 'https://mcp.gated.example/mcp', 'mcp.gated.example', 'streamable-http', '2026-12-01T12:00:00.000Z', 'auth', 'Bearer', '@gated/mcp-server', 'npm', 'ok', '2026-11-30T10:00:00.000Z', 24, 17140, 33274)"
+      )
+      .run();
+    const tools = (await rpc('tools/list')).result?.tools as Tool[];
+    const ajv = new Ajv({ strict: false, allErrors: true });
+    const call = async (name: string, args: object) => {
+      const { result } = await rpc('tools/call', { name, arguments: args });
+      const validate = ajv.compile(tools.find((t) => t.name === name)!.outputSchema);
+      expect(validate(result?.structuredContent), `${name}: ${ajv.errorsText(validate.errors)}`).toBe(true);
+      return result?.structuredContent as Record<string, unknown>;
+    };
+    const search = (await call('search_servers', { status: 'auth' })) as { servers: Array<Record<string, unknown>> };
+    const row = (name: string) => search.servers.find((x) => x.name === name)!;
+    expect(row('com.gated/mcp')).toMatchObject({ claudeTokens: null, fromPackage: { package: '@gated/mcp-server', status: 'ok', claudeTokens: 33274, toolsTokens: 17140 } });
+    // A gated server with no package on the board has no such key.
+    expect(row('io.github.two/beta').fromPackage).toBeUndefined();
+
+    const cmp = (await call('compare_servers', { servers: ['io.github.one/alpha', 'com.gated/mcp', 'io.github.two/beta'] })) as { servers: Array<Record<string, unknown>>; measured: number; mostExpensive: string; cheapest: string; tokenSpread: number };
+    expect(cmp.servers[0]).toMatchObject({ tokens: 1700, exact: true, source: 'server', package: null });
+    expect(cmp.servers[1]).toMatchObject({ tokens: 33274, exact: true, toolCount: 24, source: 'package', package: '@gated/mcp-server', claudeTokens: null });
+    expect(cmp.servers[2]).toMatchObject({ tokens: null, source: null });
+    expect(cmp).toMatchObject({ measured: 2, cheapest: 'io.github.one/alpha', mostExpensive: 'com.gated/mcp', tokenSpread: 31574 });
+    const md = (await rpc('tools/call', { name: 'compare_servers', arguments: { servers: ['io.github.one/alpha', 'com.gated/mcp'], format: 'markdown' } })).result?.content as Array<{ text: string }>;
+    expect(md[0].text).toContain('package @gated/mcp-server');
+  });
 });

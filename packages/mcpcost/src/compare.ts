@@ -29,6 +29,10 @@ export interface CompareRow {
   tokens?: number | null;
   /** Whether `tokens` is the exact count. */
   exact: boolean;
+  /** Where `tokens` and `toolCount` are from: the server's own tools/list, or the publisher's package for a server that needs sign-in. */
+  source?: 'server' | 'package' | null;
+  /** The publisher's package, when source is "package". */
+  package?: string | null;
   shareOf200k?: number | null;
   initMs?: number | null;
   protocolVersion?: string | null;
@@ -58,18 +62,25 @@ export function rowFromBoard(j: Record<string, unknown>, fallbackName: string): 
   const claude = num('claudeTokens');
   const estimate = num('toolsTokens') ?? num('toolsTokensEstimate');
   const latency = j.latencyMs && typeof j.latencyMs === 'object' ? (j.latencyMs as { initialize?: number | null }) : undefined;
-  const tokens = claude ?? estimate;
+  // A server that needs sign-in has no count of its own; the board's JSON then has the count of the publisher's package.
+  const pkg = j.fromPackage && typeof j.fromPackage === 'object' ? (j.fromPackage as Record<string, unknown>) : undefined;
+  const pkgNum = (k: string) => (pkg && typeof pkg[k] === 'number' ? (pkg[k] as number) : null);
+  const fromPackage = claude == null && estimate == null ? (pkgNum('claudeTokens') ?? pkgNum('toolsTokens')) : null;
+  const byPackage = fromPackage != null;
+  const tokens = claude ?? estimate ?? fromPackage;
   return {
     name: str('name') ?? fallbackName,
     host: str('host') ?? (str('url') ? safeHost(str('url')!) : null),
     status: str('status') ?? 'unknown',
     statusLabel: str('statusLabel'),
     authKind: str('authKind'),
-    toolCount: num('toolCount'),
+    toolCount: byPackage ? pkgNum('toolCount') : num('toolCount'),
     claudeTokens: claude,
     toolsTokens: estimate,
     tokens,
-    exact: claude != null,
+    exact: byPackage ? pkgNum('claudeTokens') != null : claude != null,
+    source: tokens == null ? null : byPackage ? 'package' : 'server',
+    package: byPackage && typeof pkg!.package === 'string' ? (pkg!.package as string) : null,
     shareOf200k: num('shareOf200k') ?? (tokens != null ? Number(((tokens / 200_000) * 100).toFixed(2)) : null),
     initMs: latency?.initialize ?? null,
     protocolVersion: str('protocolVersion'),
@@ -114,15 +125,18 @@ const COLUMNS: Array<[string, (r: CompareRow) => string]> = [
   ['of 200k', (r) => (r.shareOf200k == null ? '' : `${r.shareOf200k} %`)],
   ['initialize ms', (r) => (r.initMs == null ? '' : String(r.initMs))],
   ['protocol', (r) => r.protocolVersion ?? ''],
-  ['probed', (r) => (r.probedAt ?? '').slice(0, 10)]
+  ['probed', (r) => (r.probedAt ?? '').slice(0, 10)],
+  // Empty for the server's own tools/list. A number from a package must not read as the server's own.
+  ['count from', (r) => (r.source === 'package' ? `package ${r.package ?? ''}`.trim() : '')]
 ];
 
 /** The comparison as text: JSON by default, a Markdown table, or CSV for a spreadsheet. */
 export function formatComparison(c: Comparison): string {
   if (c.format === 'json') return JSON.stringify(c, null, 2);
+  const byPackage = c.servers.some((r) => r.source === 'package') ? ' A row with a package in "count from" needs sign-in: its numbers are those of the publisher\'s package, and the remote server can list other tools.' : '';
   const summary = c.cheapest
-    ? `Cheapest: ${c.cheapest}. Most expensive: ${c.mostExpensive}. Spread: ${c.tokenSpread} tokens. "≈" marks an o200k_base estimate; the others are exact Claude counts.`
-    : `${c.measured} of ${c.servers.length} servers have a token number; the spread needs two.`;
+    ? `Cheapest: ${c.cheapest}. Most expensive: ${c.mostExpensive}. Spread: ${c.tokenSpread} tokens. "≈" marks an o200k_base estimate; the others are exact Claude counts.${byPackage}`
+    : `${c.measured} of ${c.servers.length} servers have a token number; the spread needs two.${byPackage}`;
   if (c.format === 'csv') {
     const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
     const lines = [COLUMNS.map(([h]) => h).join(',')];

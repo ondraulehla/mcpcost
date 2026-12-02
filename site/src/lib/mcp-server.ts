@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
-import { findByUrl, getServer, latestRun, listServers, SORTS, MAX_NUMBERED_PAGE, decodeCursor, encodeCursor, type ServerRecord, type SortKey } from './db';
-import { GATED_STATUSES } from '../../../packages/mcpcost/src/types.ts';
+import { findByUrl, getServer, latestRun, listServers, SORTS, MAX_NUMBERED_PAGE, decodeCursor, encodeCursor, type SortKey } from './db';
+import { gatedExtras, packageCount } from './gated';
 import { label } from './format';
 import { probeRemoteRaw } from '../../../packages/mcpcost/src/core.ts';
 import { payloadBytes, BYTES_PER_TOKEN } from '../../../packages/mcpcost/src/payload.ts';
@@ -41,22 +41,6 @@ type RegisterTool = <Args>(
   config: { title: string; description: string; annotations: ToolAnnotations; inputSchema: Record<string, unknown>; outputSchema: Record<string, unknown> },
   cb: (args: Args) => Promise<CallToolResult>
 ) => void;
-
-/**
- * What the board can still say about a remote server that needs sign-in and so has no token count of its own: the
- * count of the publisher's package, when the board found and started one (probe/derive-packages.ts), and how the user
- * gets a count with their own sign-in. Without these, an assistant told a user "not measured" for a server whose page
- * shows a number (Notion, 2026-12-02), and sent the user to another tool for the count.
- */
-export function gatedExtras(s: Pick<ServerRecord, 'url' | 'status' | 'claude_tokens' | 'tools_tokens' | 'derived_package' | 'derived_registry' | 'derived_status' | 'derived_probed_at' | 'derived_tool_count' | 'derived_tools_tokens' | 'derived_claude_tokens'>) {
-  if (s.claude_tokens != null || s.tools_tokens != null || !GATED_STATUSES.has(s.status) || !/^https?:\/\//.test(s.url)) return {};
-  return {
-    ...(s.derived_package
-      ? { fromPackage: { package: s.derived_package, registry: s.derived_registry, status: s.derived_status, toolCount: s.derived_tool_count, claudeTokens: s.derived_claude_tokens, toolsTokens: s.derived_tools_tokens, probedAt: s.derived_probed_at } }
-      : {}),
-    measureYourself: `The board cannot sign in to this server, so it has no token count of its own. With your own sign-in: npx mcpcost auth ${s.url} (once), then npx mcpcost --url ${s.url}. npx mcpcost with no arguments measures every server in your MCP client configs.`
-  };
-}
 
 /**
  * mcpcost as an MCP server: five tools over the same data as the board.
@@ -156,7 +140,7 @@ function build(): McpServer {
     {
       title: 'Search the registry board',
       description:
-        'Finds servers on the board by words in their name, title, description or host, with optional filters, sorted by exact Claude token cost (highest first) by default. A word matches as a prefix, so one search for postgres also finds postgresql: do not send a second search for a longer form of the same word. With no query and no filter it ranks the whole board, so page 1 is the most expensive servers in the registry and sort=claude-asc the cheapest. A cheapest-first sort leaves out the servers that list no tools. Use it to discover servers or to rank them by cost; use lookup_server once you have a name, compare_servers for a few side by side, registry_summary for the totals. Returns up to 20 servers per page with name, host, status, tool count and tokens. Page numbers go to 20; after that pass the `next` value of the previous answer as `cursor`. Sorting by the estimate, latency, protocol or registry date needs a query or a small status; on a bigger list the answer keeps the token order and says so in `sort`.',
+        'Finds servers on the board by words in their name, title, description or host, with optional filters, sorted by exact Claude token cost (highest first) by default. A word matches as a prefix, so one search for postgres also finds postgresql: do not send a second search for a longer form of the same word. With no query and no filter it ranks the whole board, so page 1 is the most expensive servers in the registry and sort=claude-asc the cheapest. A cheapest-first sort leaves out the servers that list no tools. A row of a server that needs sign-in has no count of its own; fromPackage then gives the count of the package of its publisher when the board has one. Use it to discover servers or to rank them by cost; use lookup_server once you have a name, compare_servers for a few side by side, registry_summary for the totals. Returns up to 20 servers per page with name, host, status, tool count and tokens. Page numbers go to 20; after that pass the `next` value of the previous answer as `cursor`. Sorting by the estimate, latency, protocol or registry date needs a query or a small status; on a bigger list the answer keeps the token order and says so in `sort`.',
       annotations: READ_ONLY,
       inputSchema: {
         query: z.string().optional().describe('Words to match, three or more characters each, as prefixes: "git copilot" finds the GitHub Copilot servers. Omit for the whole list.'),
@@ -170,7 +154,7 @@ function build(): McpServer {
         sort: z.string().describe('The sort that was applied'),
         hasNext: z.boolean(),
         next: z.string().nullable().optional().describe('The cursor for the next page, when hasNext'),
-        servers: z.array(z.object(SERVER_ROW).passthrough()),
+        servers: z.array(z.object({ ...SERVER_ROW, fromPackage: z.object({ package: z.string(), status: nullableStr('ok when the package listed its tools'), claudeTokens: nullableInt('Exact Claude count of the package'), toolsTokens: nullableInt('o200k_base estimate for the package') }).passthrough().optional().describe("For a server that needs sign-in: the count of the publisher's own package") }).passthrough()),
         note: z.string().optional().describe('What the list leaves out, when it leaves something out')
       }
     },
@@ -179,7 +163,10 @@ function build(): McpServer {
       // 2026-12-02). It is not a cheap server, it is one with nothing to count, so the band from 1 token leaves it out.
       const cheapestFirst = sort === 'claude-asc' || sort === 'tokens-asc';
       const { rows, sort: used, hasNext, nextCursor } = await listServers({ q: query, status, sort: sort ?? 'claude', page: page ?? 1, perPage: 20, cursor: decodeCursor(cursor), tokens: cheapestFirst ? '1-' : undefined });
-      const out = { page: cursor ? undefined : (page ?? 1), sort: used, hasNext, next: hasNext && nextCursor ? encodeCursor(nextCursor) : null, ...(cheapestFirst ? { note: 'Servers that list no tools are left out of a cheapest-first list.' } : {}), servers: rows.map((r) => ({ name: r.name, title: r.title, host: r.host, status: r.status, toolCount: r.tool_count, claudeTokens: r.claude_tokens, toolsTokens: r.tools_tokens, protocolVersion: r.protocol_version, page: `${SITE}/s/${r.name}` })) };
+      const out = { page: cursor ? undefined : (page ?? 1), sort: used, hasNext, next: hasNext && nextCursor ? encodeCursor(nextCursor) : null, ...(cheapestFirst ? { note: 'Servers that list no tools are left out of a cheapest-first list.' } : {}), servers: rows.map((r) => {
+        const fromPackage = packageCount(r);
+        return { name: r.name, title: r.title, host: r.host, status: r.status, toolCount: r.tool_count, claudeTokens: r.claude_tokens, toolsTokens: r.tools_tokens, protocolVersion: r.protocol_version, page: `${SITE}/s/${r.name}`, ...(fromPackage ? { fromPackage } : {}) };
+      }) };
       return { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], structuredContent: out };
     }
   );
@@ -258,7 +245,7 @@ function build(): McpServer {
     {
       title: 'Compare servers side by side',
       description:
-        "Puts two to five registry servers next to each other from the board's latest daily probe: status, how a client gets in, tool count, token cost (exact in Claude when counted, else the estimate), share of a 200k window and initialize latency, with the cheapest, the most expensive and the spread. Use it to choose between servers that do the same job; use lookup_server for the full record of one server, search_servers to find candidates, and check_server for a URL that is not in the registry. Instant, no connection to the servers. A name the board does not know gets a row with status \"unknown\" and the comparison goes on. format picks the text layout (JSON, a Markdown table, or CSV to paste into a spreadsheet); the structured content is always JSON.",
+        "Puts two to five registry servers next to each other from the board's latest daily probe: status, how a client gets in, tool count, token cost (exact in Claude when counted, else the estimate), share of a 200k window and initialize latency, with the cheapest, the most expensive and the spread. Use it to choose between servers that do the same job; use lookup_server for the full record of one server, search_servers to find candidates, and check_server for a URL that is not in the registry. Instant, no connection to the servers. A name the board does not know gets a row with status \"unknown\" and the comparison goes on. format picks the text layout (JSON, a Markdown table, or CSV to paste into a spreadsheet); the structured content is always JSON. A server that needs sign-in is compared by the count of its publisher's package when the board has one; its row then has source \"package\".",
       annotations: READ_ONLY,
       inputSchema: {
         servers: z.array(z.string()).min(2).max(5).describe("Two to five registry names (io.github.owner/name) or the servers' https URLs as the registry lists them"),
@@ -276,6 +263,8 @@ function build(): McpServer {
           toolsTokens: nullableInt('o200k_base estimate'),
           tokens: nullableInt('The number compared: the exact count when it exists, else the estimate'),
           exact: z.boolean().describe('Whether tokens is the exact count'),
+          source: z.enum(['server', 'package']).nullable().optional().describe("Where tokens and toolCount are from: the server's own tools/list, or the publisher's package for a server that needs sign-in. Say so when you give a package number."),
+          package: nullableStr('The publisher\'s package, when source is package'),
           shareOf200k: z.number().nullable().optional().describe('Percent of a 200k window'),
           initMs: nullableInt('initialize latency, milliseconds'),
           protocolVersion: nullableStr('The negotiated protocol version'),
