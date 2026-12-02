@@ -125,8 +125,8 @@ export interface CrawlerData {
   measured: { days: number; first: string; last: string; requests: number; agents: number };
 }
 
-/** Every crawler, from two reads of mcp_use. The table has a few hundred rows a day. */
-export async function crawlerData(db: D1Database = (env as unknown as { DB: D1Database }).DB): Promise<CrawlerData> {
+/** The whole table in three reads: about 14,000 rows read on 2026-12-01, and more each day. */
+async function readCrawlerData(db: D1Database): Promise<CrawlerData> {
   const sum = (method: string) => `sum(CASE WHEN method = '${method}' THEN count ELSE 0 END)`;
   const [agents, tools, span] = await Promise.all([
     db
@@ -143,6 +143,41 @@ export async function crawlerData(db: D1Database = (env as unknown as { DB: D1Da
   ]);
   const crawlers = buildCrawlers(agents.results, tools.results);
   return { crawlers, shown: crawlers.reduce((a, c) => a + c.requests, 0), measured: { days: span?.days ?? 0, first: span?.first ?? '', last: span?.last ?? '', requests: span?.requests ?? 0, agents: span?.agents ?? 0 } };
+}
+
+/** The data of the UTC day in this isolate. */
+let memo: { day: string; data: CrawlerData } | undefined;
+/** Never a page: only the key of the day's data in the edge cache. */
+const dataKey = (day: string) => new Request(`https://mcpcost.ulehla.dev/__data/crawlers/${day}`, { method: 'GET' });
+
+/**
+ * Every crawler. The table is read once for a UTC day: the result stays in the isolate and in the edge cache, and
+ * the 101 crawler pages, the list and the sitemap take it from there. Without that, each page render read the whole
+ * table three times, and on 2026-12-01 these reads were 3.7 of the day's 6.1 million rows read (the pages are cached
+ * by URL, but each deploy starts that cache anew). A db given by the caller is read directly, for the tests.
+ */
+export async function crawlerData(db?: D1Database): Promise<CrawlerData> {
+  if (db) return readCrawlerData(db);
+  const day = new Date().toISOString().slice(0, 10);
+  if (memo?.day === day) return memo.data;
+  const edge = typeof caches === 'undefined' ? undefined : (caches as unknown as { default?: Cache }).default;
+  let data: CrawlerData | undefined;
+  try {
+    const hit = await edge?.match(dataKey(day));
+    if (hit) data = (await hit.json()) as CrawlerData;
+  } catch {
+    // The cache does not answer: read the table.
+  }
+  if (!data) {
+    data = await readCrawlerData((env as unknown as { DB: D1Database }).DB);
+    try {
+      await edge?.put(dataKey(day), new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=86400' } }));
+    } catch {
+      // A day without the edge cache costs reads, not a page.
+    }
+  }
+  memo = { day, data };
+  return data;
 }
 
 /** Requests on a day that the crawler came, as a whole number, or one decimal under ten. */
