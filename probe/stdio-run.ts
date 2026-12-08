@@ -17,7 +17,7 @@ import { priceTools } from '../packages/mcpcost/src/probe.js';
 import { probeStdioRaw } from '../packages/mcpcost/src/stdio.js';
 import type { RawTool } from '../packages/mcpcost/src/core.js';
 import { envNamesFromError } from '../packages/mcpcost/src/env-hints.js';
-import { classify, fallbackEnvs, placeholderEnv, sdkPin, type StdioStatus } from './stdio-classify.js';
+import { classify, fallbackEnvs, placeholderEnv, runnerPlan, sdkPin, type EnvVar, type RunnerPlan, type StdioStatus } from './stdio-classify.js';
 import { shardOf } from './shard.js';
 
 const run = promisify(execFile);
@@ -123,7 +123,11 @@ const FRESH_MAX = 1500;
 
 export { shardOf } from './shard.js';
 
-/** Command-line arguments from the registry entry: fixed values and defaults; a required one without a value stops the probe. */
+/**
+ * Command-line arguments from the registry entry: fixed values and defaults; a required one without a value stops the
+ * probe. For an npm or a PyPI package the caller gives the package arguments only: its runtime arguments are the
+ * runner's (npx, uvx), and runnerPlan in stdio-classify.ts reads them.
+ */
 function buildArgs(pkg: RegistryPackage): { args: string[]; missing: string[] } {
   const out: string[] = [];
   const missing: string[] = [];
@@ -180,13 +184,13 @@ async function dockerRun(extra: string[], ms: number, what: string, opts: { maxB
  * Installs the package into the work directory with the network on. Returns the command that starts it. A pin such as
  * mcp<2 goes into the PyPI install as --with, the same as uvx --with 'mcp<2' for a user.
  */
-async function install(t: Target, dir: string, pins: string[] = []): Promise<{ command: string[] } | { status: StdioStatus; error: string }> {
+async function install(t: Target, dir: string, pins: string[] = [], plan: RunnerPlan = { withPackages: [], args: [], missing: [] }): Promise<{ command: string[] } | { status: StdioStatus; error: string }> {
   const kind = t.pkg.registryType as Kind;
   const id = t.pkg.identifier;
   if (kind === 'npm') {
     const spec = t.pkg.version ? `${id}@${t.pkg.version}` : id;
     try {
-      await dockerRun(['-v', `${dir}:/work`, '-w', '/work', args.image, 'npm', 'install', '--ignore-scripts', '--no-audit', '--no-fund', '--prefix', '/work', '--loglevel', 'error', spec], Number(args['install-timeout']), 'install', { maxBuffer: 4e6 });
+      await dockerRun(['-v', `${dir}:/work`, '-w', '/work', args.image, 'npm', 'install', '--ignore-scripts', '--no-audit', '--no-fund', '--prefix', '/work', '--loglevel', 'error', spec, ...plan.withPackages], Number(args['install-timeout']), 'install', { maxBuffer: 4e6 });
     } catch (e) {
       const msg = String((e as { stderr?: string }).stderr ?? e);
       return { status: /E404|404 Not Found|ETARGET|No matching version|notarget/.test(msg) ? 'not_found' : 'install_failed', error: msg.trim().split('\n').slice(-3).join(' ').slice(0, 300) };
@@ -194,17 +198,24 @@ async function install(t: Target, dir: string, pins: string[] = []): Promise<{ c
     let pkgJson: { bin?: string | Record<string, string> };
     try { pkgJson = JSON.parse(await readFile(join(dir, 'node_modules', id, 'package.json'), 'utf8')); } catch { return { status: 'install_failed', error: 'package.json missing after install' }; }
     const bins = typeof pkgJson.bin === 'string' ? { [id.split('/').pop()!]: pkgJson.bin } : (pkgJson.bin ?? {});
+    // The program that the runner's line names: a bin of this package, or of a package installed next to it (npx -p).
+    // A word that is no program is an argument that the publisher put with the runtime arguments.
+    if (plan.command && bins[plan.command]) return { command: ['node', `/work/node_modules/${id}/${bins[plan.command]}`, ...plan.args] };
+    if (plan.command && existsSync(join(dir, 'node_modules', '.bin', plan.command))) return { command: [`/work/node_modules/.bin/${plan.command}`, ...plan.args] };
+    const rest = plan.command ? [plan.command, ...plan.args] : plan.args;
     const binName = Object.keys(bins).find((b) => b === id.split('/').pop()) ?? Object.keys(bins)[0];
     if (!binName) return { status: 'no_bin', error: 'package declares no bin' };
-    return { command: ['node', `/work/node_modules/${id}/${bins[binName]}`] };
+    return { command: ['node', `/work/node_modules/${id}/${bins[binName]}`, ...rest] };
   }
   // PyPI: a uv tool install into the work directory; the console script is the command. Python 3.12 first, 3.13 when the package asks for it.
-  const spec = t.pkg.version ? `${id}==${t.pkg.version}` : id;
+  // The extras that the runner's line asks for (uvx --from 'gateco[mcp]'): a server can need them to start.
+  const named = plan.extras ? `${id}[${plan.extras}]` : id;
+  const spec = t.pkg.version ? `${named}==${t.pkg.version}` : named;
   const uvCache = join(tmpdir(), 'mcpcost-uv-cache');
   let lastError = '';
-  for (const py of ['3.12', '3.13']) {
+  for (const py of [...new Set([...(plan.python && /^3\.\d+$/.test(plan.python) ? [plan.python] : []), '3.12', '3.13'])]) {
     try {
-      await dockerRun(['-v', `${dir}:/work`, '-v', `${uvCache}:/root/.cache/uv`, '-w', '/work', args.image, 'uv', 'tool', 'install', '--quiet', '--python', py, ...pins.flatMap((p) => ['--with', p]), spec], Number(args['install-timeout']), 'install', { maxBuffer: 4e6 });
+      await dockerRun(['-v', `${dir}:/work`, '-v', `${uvCache}:/root/.cache/uv`, '-w', '/work', args.image, 'uv', 'tool', 'install', '--quiet', '--python', py, ...[...pins, ...plan.withPackages].flatMap((p) => ['--with', p]), spec], Number(args['install-timeout']), 'install', { maxBuffer: 4e6 });
       lastError = '';
       break;
     } catch (e) {
@@ -218,10 +229,22 @@ async function install(t: Target, dir: string, pins: string[] = []): Promise<{ c
   }
   const { readdir } = await import('node:fs/promises');
   const bins = (await readdir(join(dir, 'bin')).catch(() => [] as string[])).filter((b) => !b.startsWith('.'));
-  const want = id.toLowerCase().replace(/_/g, '-');
-  const binName = bins.find((b) => b.toLowerCase().replace(/_/g, '-') === want) ?? bins.find((b) => want.includes(b.toLowerCase().replace(/_/g, '-'))) ?? bins[0];
+  const norm = (b: string) => b.toLowerCase().replace(/_/g, '-');
+  // python -m <module>: the Python of the tool's own environment, which has the package.
+  if (plan.module) {
+    const tools = (await readdir(join(dir, 'uv')).catch(() => [] as string[])).filter((d) => !d.startsWith('.'));
+    const tool = tools.find((d) => norm(d) === norm(id)) ?? tools[0];
+    if (tool) return { command: [`/work/uv/${tool}/bin/python`, '-m', plan.module, ...plan.args] };
+  }
+  // The console script that the runner's line names (uvx --from selvedge selvedge-server). A word that is no script
+  // of the package is an argument that the publisher put with the runtime arguments.
+  const namedBin = plan.command ? bins.find((b) => norm(b) === norm(plan.command!)) : undefined;
+  if (namedBin) return { command: [`/work/bin/${namedBin}`, ...plan.args] };
+  const rest = plan.command ? [plan.command, ...plan.args] : plan.args;
+  const want = norm(id);
+  const binName = bins.find((b) => norm(b) === want) ?? bins.find((b) => want.includes(norm(b))) ?? bins[0];
   if (!binName) return { status: 'no_bin', error: 'package installs no console script' };
-  return { command: [`/work/bin/${binName}`] };
+  return { command: [`/work/bin/${binName}`, ...rest] };
 }
 
 /**
@@ -294,7 +317,7 @@ const MCPB_MAX_BYTES = 200_000_000;
  * into the work directory as bundle/. Its manifest says how to start it (server.mcp_config, with the Linux override);
  * ${__dirname} is the bundle, ${user_config.*} a placeholder or the default, and the rest of the ${...} variables empty.
  */
-async function installMcpb(t: Target, dir: string): Promise<{ command: string[]; env: Record<string, string> } | { status: StdioStatus; error: string }> {
+async function installMcpb(t: Target, dir: string): Promise<{ command: string[]; env: Record<string, string>; hints: EnvVar[] } | { status: StdioStatus; error: string }> {
   let res: Response;
   try {
     res = await fetch(t.pkg.identifier, { redirect: 'follow', signal: AbortSignal.timeout(Number(args['install-timeout'])) });
@@ -315,7 +338,8 @@ async function installMcpb(t: Target, dir: string): Promise<{ command: string[];
     return { status: 'install_failed', error: `not a zip file: ${String((e as { stderr?: string }).stderr ?? e).trim().slice(0, 200)}` };
   }
   type Config = { command?: string; args?: string[]; env?: Record<string, string> };
-  let manifest: { server?: { type?: string; entry_point?: string; mcp_config?: Config & { platform_overrides?: Record<string, Config> } }; user_config?: Record<string, { default?: unknown }> };
+  type UserValue = { default?: unknown; type?: string; title?: string; description?: string; sensitive?: boolean; required?: boolean };
+  let manifest: { server?: { type?: string; entry_point?: string; mcp_config?: Config & { platform_overrides?: Record<string, Config> } }; user_config?: Record<string, UserValue> };
   try { manifest = JSON.parse(await readFile(join(dir, 'bundle', 'manifest.json'), 'utf8')); } catch { return { status: 'install_failed', error: 'the bundle has no manifest.json' }; }
   const base = manifest.server?.mcp_config;
   const config: Config = { ...base, ...(base?.platform_overrides?.linux ?? {}) };
@@ -335,7 +359,17 @@ async function installMcpb(t: Target, dir: string): Promise<{ command: string[];
   if (command === 'python') command = 'python3';
   const cmdArgs = (config.args ?? (config.command ? [] : manifest.server?.entry_point && (manifest.server.type === 'python' || manifest.server.type === 'node') ? [`/work/bundle/${manifest.server.entry_point}`] : [])).map(fill);
   const env = Object.fromEntries(Object.entries(config.env ?? {}).map(([k, v]) => [k, fill(String(v))]));
-  return { command: [command, ...cmdArgs], env };
+  // A variable that the manifest takes whole from a value of the user with no default: what the manifest says about
+  // that value (its type, its text, if it is a secret), so that a later start can give it a value of the right kind.
+  const FORMAT: Record<string, string> = { number: 'number', boolean: 'boolean', directory: 'filepath', file: 'filepath' };
+  const hints: EnvVar[] = [];
+  for (const [name, raw] of Object.entries(config.env ?? {})) {
+    const key = /^\$\{user_config\.([^}]+)\}$/.exec(String(raw))?.[1];
+    const u = key ? manifest.user_config?.[key] : undefined;
+    if (!u || u.default != null) continue;
+    hints.push({ name, description: [u.title, u.description].filter(Boolean).join('. '), isRequired: u.required !== false, isSecret: u.sensitive === true, ...(u.type && FORMAT[u.type] ? { format: FORMAT[u.type] } : {}) });
+  }
+  return { command: [command, ...cmdArgs], env, hints };
 }
 
 async function probeOne(t: Target): Promise<Row> {
@@ -352,10 +386,14 @@ async function probeOne(t: Target): Promise<Row> {
   const dir = await mkdtemp(join(tmpdir(), 'mcpcost-stdio-'));
   let pinnedDir: string | undefined;
   try {
-    const { args: cliArgs, missing } = row.kind === 'mcpb' ? { args: [] as string[], missing: [] as string[] } : buildArgs(t.pkg);
+    // npm and PyPI: the runtime arguments are the runner's, and say which program to start; the package arguments are the program's.
+    const plan = row.kind === 'npm' || row.kind === 'pypi' ? runnerPlan(row.kind, t.pkg) : undefined;
+    const own = row.kind === 'mcpb' ? { args: [] as string[], missing: [] as string[] } : buildArgs({ ...t.pkg, runtimeArguments: [] });
+    const cliArgs = own.args;
+    const missing = [...(plan?.missing ?? []), ...own.missing];
     if (missing.length) { row.status = 'needs_args'; row.error = `requires ${missing.join(', ')}`; return row; }
     const t0 = Date.now();
-    const installed = row.kind === 'mcpb' ? await installMcpb(t, dir) : await install(t, dir);
+    const installed = row.kind === 'mcpb' ? await installMcpb(t, dir) : await install(t, dir, [], plan);
     if ('status' in installed) { row.status = installed.status; row.error = installed.error; return row; }
     row.installMs = Date.now() - t0;
     const command = [...installed.command, ...cliArgs];
@@ -387,7 +425,13 @@ async function probeOne(t: Target): Promise<Row> {
     // without the variables that the entry does not require, then with typed values in the ones that stay. A value
     // from the bundle's own manifest stays as it is.
     let used = env;
-    const others = fallbackEnvs(t.pkg, env, bundleEnv);
+    // A value that the bundle's manifest fixes stays in every start. A placeholder that the manifest got for a value of
+    // the user is not such a value: it can get a typed one, from what the registry entry or the manifest says about it.
+    const keep = Object.fromEntries(Object.entries(bundleEnv).filter(([, v]) => !v.includes('mcpcost-placeholder')));
+    const hints: EnvVar[] = 'hints' in installed ? (installed as { hints: EnvVar[] }).hints : [];
+    const listedVars = t.pkg.environmentVariables ?? [];
+    const listed = { environmentVariables: [...listedVars, ...hints.filter((h) => !listedVars.some((v) => v.name === h.name))] };
+    const others = fallbackEnvs(listed, env, keep);
     /** The first of the other environments with which the server lists its tools. */
     const firstOk = async (workDir?: string, cmd?: string[]) => {
       for (const other of others) {
@@ -407,7 +451,7 @@ async function probeOne(t: Target): Promise<Row> {
     if (pin) {
       try {
         pinnedDir = await mkdtemp(join(tmpdir(), 'mcpcost-stdio-'));
-        const pinned = await install(t, pinnedDir, [pin]);
+        const pinned = await install(t, pinnedDir, [pin], plan);
         if (!('status' in pinned)) {
           const pinnedCommand = [...pinned.command, ...cliArgs];
           let again = await probeWith(env, pinnedDir, pinnedCommand);

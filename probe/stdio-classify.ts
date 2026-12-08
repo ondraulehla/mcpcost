@@ -8,8 +8,8 @@
 import type { ProbeResult, RegistryPackage } from '../packages/mcpcost/src/index.js';
 
 /** A variable of a registry entry, with the keys of the registry's schema that the package's own type leaves out. */
-type EnvVar = NonNullable<RegistryPackage['environmentVariables']>[number] & { value?: string; choices?: string[]; format?: string; placeholder?: string };
-type Listed = { environmentVariables?: EnvVar[] };
+export type EnvVar = NonNullable<RegistryPackage['environmentVariables']>[number] & { value?: string; choices?: string[]; format?: string; placeholder?: string };
+export type Listed = { environmentVariables?: EnvVar[] };
 
 const PLAIN = 'mcpcost-placeholder';
 /** A value the entry fixes for every user, such as TRANSPORT=stdio. One with a {variable} in it is not a value yet. */
@@ -91,6 +91,96 @@ export function fallbackEnvs(pkg: Listed, env: Record<string, string>, keep: Rec
   return [lean, typed].filter((e) => !seen.has(key(e)) && seen.add(key(e)));
 }
 
+/**
+ * What the runtime arguments of an npm or PyPI entry mean. They are the arguments of the runner (npx, uvx, pipx,
+ * python), not of the server: `uvx --from selvedge selvedge-server` installs the package selvedge and starts its
+ * console script selvedge-server. The probe installs the package itself and starts the program, so it reads the
+ * runner's line for the three things that it needs: which program to start, what else to install, and the arguments
+ * that follow the program. Before 2026-12-08 the probe gave all runtime arguments to the program: Selvedge then
+ * answered "No such option '--from'" and the board said "needs args" (issue 16, reported by its maintainer). About 500
+ * entries had runtime arguments for npx or uvx at that time.
+ */
+export interface RunnerPlan {
+  /** The console script or bin that the runner's line names, when it is not the package itself. */
+  command?: string;
+  /** `python -m <module>`, when the entry starts the server that way. */
+  module?: string;
+  /** The extras of the package from --from, "mcp" for gateco[mcp]. The server can need them to start. */
+  extras?: string;
+  /** More packages to install: uvx --with, or npx -p with a package that is not the entry's own. */
+  withPackages: string[];
+  /** The Python version the entry asks for. */
+  python?: string;
+  /** The arguments of the program: what follows the program in the runner's line. */
+  args: string[];
+  /** Required runtime arguments that have no value. */
+  missing: string[];
+}
+
+/** Options of npx, uvx, pipx and python that take a value. Any other option is a flag. */
+const WITH_VALUE = new Set(['--from', '--spec', '--with', '--with-editable', '--with-requirements', '--python', '--package', '-p', '--index', '--index-url', '--extra-index-url', '--default-index', '--prerelease', '--cache-dir', '--registry', '-c', '--call', '-m']);
+/** A package name without its version and extras, in the form that npm and PyPI compare by. */
+const baseName = (spec: string) => (spec.startsWith('@') ? '@' + spec.slice(1).split(/[@=<>~!\[ ]/)[0] : spec.split(/[@=<>~!\[ ]/)[0]).toLowerCase().replace(/[_.]/g, '-');
+
+export function runnerPlan(kind: 'npm' | 'pypi', pkg: Pick<RegistryPackage, 'identifier' | 'runtimeHint' | 'runtimeArguments'>): RunnerPlan {
+  const plan: RunnerPlan = { withPackages: [], args: [], missing: [] };
+  // The runner's line as words. A named argument with no value is a flag of the runner (-y); a positional one with no
+  // value is a value that the user must give.
+  const words: string[] = [];
+  for (const a of pkg.runtimeArguments ?? []) {
+    const value = a.value ?? a.default;
+    if (a.type === 'positional') {
+      if (value != null) words.push(String(value));
+      else if (a.isRequired) plan.missing.push(a.valueHint ?? a.name ?? 'positional');
+      continue;
+    }
+    if (a.name) words.push(a.name);
+    if (a.type === 'named' && value != null) words.push(String(value));
+  }
+  const own = baseName(pkg.identifier);
+  let i = 0;
+  // pipx run <command>: "run" is a word of pipx.
+  if (pkg.runtimeHint === 'pipx' && words[0] === 'run') i = 1;
+  let program = false;
+  for (; i < words.length; i++) {
+    const w = words[i];
+    if (program) { plan.args.push(w); continue; }
+    if (w === '--') { program = true; continue; }
+    if (w.startsWith('-')) {
+      const [name, inline] = w.includes('=') ? [w.slice(0, w.indexOf('=')), w.slice(w.indexOf('=') + 1)] : [w, undefined];
+      if (!WITH_VALUE.has(name)) continue;
+      const value = inline ?? words[++i];
+      if (value == null) continue;
+      // -p is a package for npx and a Python version for uvx.
+      if (name === '--python' || (name === '-p' && kind === 'pypi')) plan.python = value;
+      else if (name === '-m') { plan.module = value; program = true; }
+      else if (name === '--from' || name === '--spec' || name === '--package' || name === '-p') {
+        if (baseName(value) === own) plan.extras ??= /\[([^\]]+)\]/.exec(value)?.[1];
+        else plan.withPackages.push(value);
+      } else if (name === '--with') {
+        // uvx --with 'pkg[mcp]' with the entry's own package: its extras, not one more package.
+        if (baseName(value) === own) plan.extras ??= /\[([^\]]+)\]/.exec(value)?.[1];
+        else plan.withPackages.push(value);
+      }
+      continue;
+    }
+    // bun x <package>: "x" is a word of bun.
+    if (kind === 'npm' && w === 'x' && /^bunx?$/.test(pkg.runtimeHint ?? '')) continue;
+    // uvx --from pkg python -m module: the module, in the Python that has the package.
+    if (kind === 'pypi' && /^python3?$/.test(w) && words[i + 1] === '-m' && words[i + 2]) {
+      plan.module = words[i + 2];
+      i += 2;
+      program = true;
+      continue;
+    }
+    // The first word that is not an option is the package or the program. The package itself means its own program.
+    if (baseName(w) !== own) plan.command = w;
+    else plan.extras ??= /\[([^\]]+)\]/.exec(w)?.[1];
+    program = true;
+  }
+  return plan;
+}
+
 export type StdioStatus = ProbeResult['status'] | 'install_failed' | 'no_bin' | 'needs_env' | 'needs_args' | 'needs_network' | 'needs_old_sdk' | 'crashed';
 
 /**
@@ -112,9 +202,9 @@ const NETWORK = /mcp-remote|ENOTFOUND|EAI_AGAIN|getaddrinfo|ECONNREFUSED|fetch f
 /** The package itself is broken: a module, a file of its own or a name that is not there, or a syntax error. */
 const BROKEN = /ModuleNotFoundError|ImportError|No module named|Cannot find module|ERR_MODULE_NOT_FOUND|ERR_PACKAGE_PATH_NOT_EXPORTED|ERR_REQUIRE_ESM|SyntaxError|is not a function|is not defined|is not a constructor/;
 /** The server wants a value from the user: a key, a token, a variable, a config file. */
-const SETUP = /api[_ -]?key|\btokens?\b|credential|\bsecrets?\b|password|unauthori[sz]ed|environment variable|env var|must be set|must be provided|\bnot set\b|is required|are required|missing required|not configured|please set|placeholder|invalid (?:url|key|token)|\.env\b/i;
+const SETUP = /api[_ -]?key|\btokens?\b|credential|\bsecrets?\b|password|unauthori[sz]ed|environment variable|env var|must be set|must be provided|must be a valid|\bnot set\b|is required|are required|missing required|not configured|please set|placeholder|invalid (?:url|key|token)|not a valid (?:url|uri)|\.env\b/i;
 /** A name such as OPENAI_API_KEY in a KeyError or a message, or "set X_Y" for any variable name. */
-const SETUP_NAME = /KeyError: ['"]?[A-Z][A-Z0-9_]{2,}['"]?|\b[A-Z][A-Z0-9]*_(?:KEY|TOKEN|SECRET|URL|URI|HOST|ID|PASSWORD|USER|ENDPOINT|DSN|PATH|DIR)\b|\b[Ss]et (?:the )?[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/;
+const SETUP_NAME = /KeyError: ['"]?[A-Z][A-Z0-9_]{2,}['"]?|\b[A-Z][A-Z0-9_]*_(?:KEY|TOKEN|SECRET|URL|URI|HOST|ID|PASSWORD|USER|ENDPOINT|DSN|PATH|DIR)\b|\b[Ss]et (?:the )?[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/;
 /** The server printed its usage: it wants arguments the entry does not list. */
 const USAGE = /^usage:|\busage:|unknown command|missing argument|expected a command|too few arguments|unrecognized arguments/im;
 /** A binary for another system, or a command that is not in the image. */

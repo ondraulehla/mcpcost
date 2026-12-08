@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { classify, fallbackEnvs, optionalEnvNames, placeholderEnv, sdkPin, typedValue, withoutNames } from './stdio-classify.js';
+import { classify, fallbackEnvs, optionalEnvNames, placeholderEnv, runnerPlan, sdkPin, typedValue, withoutNames } from './stdio-classify.js';
 import { stderrSummary } from '../packages/mcpcost/src/stdio.js';
 
 const closed = 'MCP error -32000: Connection closed';
@@ -122,5 +122,74 @@ test('after a failed start: without the optional variables, then with typed valu
     { DATA_DIR: 'mcpcost-placeholder', ASKED_FOR: 'mcpcost-placeholder' },
     { DATA_DIR: '/tmp/mcpcost-placeholder', ASKED_FOR: 'mcpcost-placeholder' }
   ]);
+});
+
+test('the runtime arguments of a PyPI entry are read as the line of uvx', () => {
+  // io.github.masondelan/selvedge 0.3.20 (issue 16): the server is a console script with another name than the package.
+  const selvedge = runnerPlan('pypi', { identifier: 'selvedge', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '--from', value: 'selvedge', isRequired: true }, { type: 'positional', value: 'selvedge-server', valueHint: 'selvedge-server', isRequired: true }] });
+  assert.deepEqual(selvedge, { withPackages: [], args: [], missing: [], command: 'selvedge-server', extras: undefined });
+  // ai.gateco/gateco: the extras of --from go into the install.
+  const gateco = runnerPlan('pypi', { identifier: 'gateco', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '--from', value: 'gateco[mcp]' }, { type: 'positional', value: 'gateco-mcp' }] });
+  assert.equal(gateco.command, 'gateco-mcp');
+  assert.equal(gateco.extras, 'mcp');
+  // --with and --python are for the install; what follows the program is the program's.
+  const more = runnerPlan('pypi', { identifier: 'xbrlkit', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '--python', value: '3.13' }, { type: 'named', name: '--with', value: 'xbrlkit[mcp]' }, { type: 'positional', value: 'xbrlkit' }, { type: 'positional', value: 'serve' }, { type: 'named', name: '--stdio' }] });
+  assert.deepEqual({ ...more }, { withPackages: [], args: ['serve', '--stdio'], missing: [], python: '3.13', extras: 'mcp' });
+  assert.deepEqual(runnerPlan('pypi', { identifier: 'latent-gate', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '--with', value: 'mcp>=1.0,<2' }, { type: 'named', name: '--with', value: 'tiktoken>=0.7.0' }] }).withPackages, ['mcp>=1.0,<2', 'tiktoken>=0.7.0']);
+  // python -m module
+  const mod = runnerPlan('pypi', { identifier: 'some-server', runtimeHint: 'python', runtimeArguments: [{ type: 'named', name: '-m', value: 'some_server.main' }, { type: 'positional', value: '--stdio' }] });
+  assert.equal(mod.module, 'some_server.main');
+  assert.deepEqual(mod.args, ['--stdio']);
+  // uvx --from 'pkg[mcp]' python -m module, and --with of the entry's own package
+  const viaPython = runnerPlan('pypi', { identifier: 'forgejudge', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '--from', value: 'forgejudge[mcp]==0.1.0' }, { type: 'positional', value: 'python' }, { type: 'positional', value: '-m' }, { type: 'positional', value: 'forgejudge.mcp.server' }] });
+  assert.equal(viaPython.module, 'forgejudge.mcp.server');
+  assert.equal(viaPython.command, undefined);
+  assert.equal(viaPython.extras, 'mcp');
+  const ownExtras = runnerPlan('pypi', { identifier: 'codenib', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '--with', value: 'codenib[graph,mcp]==0.2.4' }] });
+  assert.equal(ownExtras.extras, 'graph,mcp');
+  assert.deepEqual(ownExtras.withPackages, []);
+  // pipx run --spec pkg command
+  assert.equal(runnerPlan('pypi', { identifier: 'pkg', runtimeHint: 'pipx', runtimeArguments: [{ type: 'positional', value: 'run' }, { type: 'named', name: '--spec', value: 'pkg==1.0' }, { type: 'positional', value: 'pkg-mcp' }] }).command, 'pkg-mcp');
+});
+
+test('the runtime arguments of an npm entry are read as the line of npx', () => {
+  // -y as a named argument with no value was "requires -y", so the server was never started.
+  const yes = runnerPlan('npm', { identifier: '@apogeoapi/mcp', runtimeHint: 'npx', runtimeArguments: [{ type: 'named', name: '-y', isRequired: true }] });
+  assert.deepEqual(yes, { withPackages: [], args: [], missing: [] });
+  // -y and -p as positional words, the package of the entry, then the program.
+  const words = runnerPlan('npm', { identifier: '@lattis-dev/cli', runtimeArguments: [{ type: 'positional', value: '-y' }, { type: 'positional', value: '-p' }, { type: 'positional', value: '@lattis-dev/cli@1.2.0' }, { type: 'positional', value: 'lattis-mcp' }, { type: 'positional', value: '--verbose' }] });
+  assert.equal(words.command, 'lattis-mcp');
+  assert.deepEqual(words.args, ['--verbose']);
+  assert.deepEqual(words.withPackages, []);
+  // The package itself as the first word means its own bin; what follows is the program's.
+  const self = runnerPlan('npm', { identifier: '@scope/server', runtimeArguments: [{ type: 'flag', name: '--yes' }, { type: 'positional', value: '@scope/server' }, { type: 'positional', value: 'mcp' }] });
+  assert.equal(self.command, undefined);
+  assert.deepEqual(self.args, ['mcp']);
+  // -p with another package: installed next to it.
+  assert.deepEqual(runnerPlan('npm', { identifier: 'tool', runtimeArguments: [{ type: 'named', name: '--package', value: 'helper@2' }, { type: 'positional', value: 'tool' }] }).withPackages, ['helper@2']);
+  // A required positional value that the entry does not give still stops the probe.
+  assert.deepEqual(runnerPlan('npm', { identifier: 'x', runtimeArguments: [{ type: 'positional', valueHint: 'project_dir', isRequired: true }] }).missing, ['project_dir']);
+  // bunx with "x": a word of bun, then the package.
+  assert.deepEqual(runnerPlan('npm', { identifier: 'askell-mcp', runtimeHint: 'bunx', runtimeArguments: [{ type: 'flag', name: '--no-env-file' }, { type: 'positional', value: 'x' }, { type: 'positional', value: 'askell-mcp' }] }), { withPackages: [], args: [], missing: [], extras: undefined });
+  // No runtime arguments: nothing to do.
+  assert.deepEqual(runnerPlan('npm', { identifier: 'x' }), { withPackages: [], args: [], missing: [] });
+});
+
+test('a check of a config value that names a variable wants setup, not a fix', () => {
+  // io.github.rumata-estor/modx3-mcp 1.2.8 (issue 17): the board said "crashed on start".
+  assert.equal(failed('Error: MODX_MCP_SITE_URL must be a valid absolute https:// URL.\n    at file:///work/bundle/client/index.js:12:9'), 'needs_env');
+  assert.equal(failed('Error: BASE_URL is not a valid URL'), 'needs_env');
+  // A module that is not there is still a broken package.
+  assert.equal(failed("Error: Cannot find module '/work/bundle/API_URL.js'"), 'crashed');
+});
+
+test('a placeholder that a bundle manifest got for a value of the user can get a typed value', () => {
+  // The MODX bundle: both variables come from user_config, with no default, so the first start has plain placeholders.
+  const listed = { environmentVariables: [{ name: 'MODX_MCP_SITE_URL', isRequired: true, format: 'string' }, { name: 'MODX_MCP_TOKEN', isRequired: true, isSecret: true, format: 'string' }] };
+  const bundleEnv = { MODX_MCP_SITE_URL: 'mcpcost-placeholder', MODX_MCP_TOKEN: 'mcpcost-placeholder', NODE_ENV: 'production' };
+  const env = { ...placeholderEnv(listed), ...bundleEnv };
+  const keep = Object.fromEntries(Object.entries(bundleEnv).filter(([, v]) => !v.includes('mcpcost-placeholder')));
+  assert.deepEqual(keep, { NODE_ENV: 'production' });
+  assert.deepEqual(fallbackEnvs(listed, env, keep), [{ MODX_MCP_SITE_URL: 'https://mcpcost-placeholder.invalid', MODX_MCP_TOKEN: 'mcpcost-placeholder-secret', NODE_ENV: 'production' }]);
 });
 
