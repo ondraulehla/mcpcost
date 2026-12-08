@@ -164,7 +164,7 @@ registry ──▶ probe/run.ts ──▶ data/raw/probe-run.json
 - **Same tool set.** A hash of the sorted tool names and schema sizes marks servers that serve identical tools under different names.
 - **Timeouts.** 15 seconds per request. At most one probe runs against a host at a time.
 - **Getting access.** For a server that answers 401 or 403, the probe reads the OAuth protected-resource metadata (RFC 9728) and the first authorization server's metadata (RFC 8414, then OpenID discovery): authorization servers, scopes, the publisher's guide, dynamic client registration (RFC 7591), PKCE, grant types. The server page shows it as "Getting access", the JSON API as `authKind` and `authMetadata`. Two to four small requests, no token, no consent; the probe result does not change.
-- **Identification.** Every request carries the User-Agent `mcpcost/<version> (+https://github.com/ondraulehla/mcpcost)`. To exclude a server, open an issue with its registry name.
+- **Identification.** Every request carries the User-Agent `mcpcost/<version> (+https://mcpcost.ulehla.dev/bot)`. That address is the page for publishers: what the probe sends, where the page of a server is, and a link that opens an issue for a wrong result (`site/src/pages/bot.astro`, `site/src/lib/report.ts`). To exclude a server, open an issue with its registry name.
 
 ## Run it
 

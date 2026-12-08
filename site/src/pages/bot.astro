@@ -1,0 +1,77 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { reportUrl } from '../lib/report';
+// Rendered by the Worker, not prerendered: see methodology.astro. The page reads no data; the cache keeps it a day.
+// The probe's User-Agent points here (packages/mcpcost/src/core.ts), so this is the first page of the board that the
+// publisher of an MCP server sees.
+Astro.response.headers.set('cache-control', 'public, max-age=3600, s-maxage=86400');
+const agent = 'mcpcost/<version> (+https://mcpcost.ulehla.dev/bot)';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    { q: 'What is mcpcost in the log of my MCP server?', a: 'mcpcost is an open-source probe of the official MCP registry. Once a day it sends initialize and tools/list to each remote server in the registry, with no credentials. It calls no tools. It shows the result, the tool count and the token cost of the tool definitions on a public page for each server.' },
+    { q: 'Does the mcpcost probe call tools?', a: 'No. It sends initialize, the initialized notification and tools/list. For a server that answers 401 it also reads the public OAuth metadata. It sends no credentials and never sends tools/call.' },
+    { q: 'How do I stop the mcpcost probe?', a: 'Open an issue at github.com/ondraulehla/mcpcost with the registry name of the server. The server is then taken out of the probe and off the board.' }
+  ].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } }))
+};
+---
+
+<Layout title="The mcpcost probe: for publishers of MCP servers" description="You found mcpcost in the log of your MCP server, or your server on this board. What the probe sends, where the page of your server is, and how to tell us that a result is wrong." jsonld={jsonld}>
+  <p class="kicker">for publishers</p>
+  <h1 class="poster">The mcpcost probe</h1>
+  <p class="lede">You found <span class="mono">mcpcost</span> in the log of your MCP server, or your server on this board. This page says what the probe sends, where the page of your server is, and how to tell us that a result is wrong.</p>
+
+  <section class="panel" aria-labelledby="find-h">
+    <h2 id="find-h" class="panel-title">Find your server</h2>
+    <form class="checkform" method="get" action="/check">
+      <input type="text" name="target" placeholder="Registry name or URL of your server" required autocomplete="off" aria-label="Registry name or URL of your server" />
+      <button type="submit">Open</button>
+    </form>
+    <p class="muted small">A registry name, such as <span class="mono">io.github.owner/name</span>, opens the page of the server. So does the URL of an endpoint that the registry lists. Any other URL is probed now. You can also <a href="/servers">search the board</a>.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="wrong-h">
+    <h2 id="wrong-h" class="panel-title">The result is wrong</h2>
+    <p>Tell us. The publisher of a server knows how it starts, and the probe can be wrong. Each report so far found a fault of the probe, and each fault was true for many servers:</p>
+    <ul>
+      <li>The probe put a placeholder into a variable that the entry does not require. A server that checks the value stopped. Fixed on 26 November 2026, for about 1,500 servers.</li>
+      <li>The probe gave the arguments of <span class="mono">uvx</span> and <span class="mono">npx</span> to the server program. Fixed on 8 December 2026, for about 550 entries (<a href="https://github.com/ondraulehla/mcpcost/issues/16" rel="noopener">issue 16</a>).</li>
+      <li>A bundle (MCPB) got plain text where its server checks for a URL. Fixed on 8 December 2026 (<a href="https://github.com/ondraulehla/mcpcost/issues/17" rel="noopener">issue 17</a>).</li>
+    </ul>
+    <p><a class="report" href={reportUrl()} rel="noopener">Report a wrong result</a></p>
+    <p class="muted small">The link opens a new issue on GitHub with the lines to fill in: the registry name, what is wrong, and how a client starts or reaches the server. The page of each server has the same link with the name of the server in it. What each result means: <a href="/methodology">the method</a>.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="sends-h">
+    <h2 id="sends-h" class="panel-title">What the probe sends</h2>
+    <dl class="facts">
+      <dt>Name</dt><dd>The <code>User-Agent</code> is <code class="break">{agent}</code>. The client name in <code>initialize</code> is <span class="mono">mcpcost</span>.</dd>
+      <dt>Requests</dt><dd><code>initialize</code>, the <code>initialized</code> notification and <code>tools/list</code>. For a server that answers 401, also the public OAuth metadata of the server. At most three requests a day, six when the first attempt timed out and the server answered the day before.</dd>
+      <dt>Never</dt><dd>No credentials, and no <code>tools/call</code>. The probe reads which tools a server has. It runs none of them.</dd>
+      <dt>When</dt><dd>A remote server: once a day, from a GitHub Actions runner, so the address changes. A package on npm or PyPI, an OCI image or an MCPB bundle: once a week, in a container of ours that has no network when the server starts. Your own machines get no request from that check.</dd>
+      <dt>Other senders</dt><dd>The same <code>User-Agent</code> comes from the live check of this site (<a href="/check">/check</a> and the tool <span class="mono">check_server</span>), which sends the same requests when a person asks for it, and from people who run <span class="mono">npx mcpcost</span> to measure the servers in their own config.</dd>
+    </dl>
+  </section>
+
+  <section class="panel" aria-labelledby="page-h">
+    <h2 id="page-h" class="panel-title">What the page of your server gives you</h2>
+    <dl class="facts">
+      <dt>Token cost</dt><dd>What the tool definitions of your server cost in the context window of a client, as an exact count for Claude and an estimate, with the most expensive tools. <a href="/tokens">Why it matters</a>.</dd>
+      <dt>A badge</dt><dd>For your README: the result of the latest probe, the tool count and the token cost.</dd>
+      <dt>A mail</dt><dd>When the server stops answering, comes back, or its tool set or cost changes. One confirmation mail first, a stop link in each mail.</dd>
+      <dt>Data</dt><dd>The same as JSON, at <span class="mono">/api/s/&lt;registry name&gt;.json</span>, and a feed of the changes.</dd>
+    </dl>
+  </section>
+
+  <section class="panel" aria-labelledby="stop-h">
+    <h2 id="stop-h" class="panel-title">You do not want the probe</h2>
+    <p><a href="https://github.com/ondraulehla/mcpcost/issues" rel="noopener">Open an issue</a> with the registry name of the server. We take it out of the probe and off the board.</p>
+    <p class="muted small">If you refuse the <code>User-Agent</code> at your edge and say nothing, the board shows the server as one that does not answer. mcpcost is an open-source project of one person: <a href="/terms">terms</a>, <a href="/privacy">privacy</a>, <a href="https://github.com/ondraulehla/mcpcost" rel="noopener">the code of the probe</a>.</p>
+  </section>
+</Layout>
+
+<style>
+  .report { display: inline-block; border: 1px solid var(--line); padding: 0.6rem 1rem; font-family: var(--font-mono); font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
+  .report:hover, .report:focus-visible { background: var(--ink); color: var(--surface); }
+</style>

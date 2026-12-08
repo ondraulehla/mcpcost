@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import { reportUrl } from '../../lib/report';
 import { serverPage, similarByTitle, listingsOf, bundleOf } from '../../lib/db';
 import { bucket, label, ms, num, tokens, date, windowShare, modelName } from '../../lib/format';
 import { fixFor } from '../../lib/fixes';
@@ -29,6 +30,7 @@ const access = (server.auth_metadata ? JSON.parse(server.auth_metadata) : null) 
 const authHost = (() => { try { return access?.authorizationServers?.[0] ? new URL(access.authorizationServers[0]).host : null; } catch { return null; } })();
 const topTools = server.top_tools ? (JSON.parse(server.top_tools) as Array<{ name: string; tokens: number }>) : [];
 const site = Astro.site?.toString().replace(/\/$/, '') ?? '';
+const report = reportUrl({ name, statusLabel: label(server.status), probed: date(server.probed_at), page: `${site}/s/${name}` });
 const badgeMd = `[![mcpcost](${site}/badge/${name}.svg)](${site}/s/${name})`;
 const badgeHtml = `<a href="${site}/s/${name}"><img src="${site}/badge/${name}.svg" alt="mcpcost" height="20"></a>`;
 const reachable = history.filter((h) => h.status === 'ok' || h.status === 'auth' || h.status === 'payment').length;
@@ -449,6 +451,7 @@ const jsonld = {
         <p class="muted small" style="margin:8px 0 0">Stops answering, comes back, tool set or cost changes. One confirmation mail first, a stop link in every mail.</p>
       </section>
   </div>
+  <p class="muted small publisher">You publish this server and the result is wrong? <a href={report} rel="noopener nofollow">Report it</a>: the link opens an issue with the name of the server in it. <a href="/bot">What the probe sends, and what this page gives you</a>.</p>
 
   <section class="panel" aria-labelledby="publisher-h">
     <h2 id="publisher-h" class="panel-title">For the publisher</h2>

@@ -12,7 +12,11 @@ import type { jsonSchemaValidator, JsonSchemaValidator, JsonSchemaValidatorResul
 import type { AuthKind, AuthMetadata, ProbeResult, ProbeStatus, RemoteTransport } from './types.js';
 
 export const VERSION = '0.3.5';
-export const USER_AGENT = `mcpcost/${VERSION} (mcpcost; +https://github.com/ondraulehla/mcpcost)`;
+/**
+ * The address is the page for the publisher of a server: what the probe sends, where the page of the server is and how
+ * to report a wrong result. Until 2026-12-08 it was the repository, and the publishers who read their logs wrote there.
+ */
+export const USER_AGENT = `mcpcost/${VERSION} (+https://mcpcost.ulehla.dev/bot)`;
 
 export interface RawTool {
   name: string;
