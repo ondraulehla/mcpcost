@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { GATED_STATUSES } from '../../../packages/mcpcost/src/types.ts';
 import { STATUS_LABEL } from './format';
+import { INDEXABLE_SQL } from './indexing';
 
 export interface ServerRecord {
   name: string;
@@ -358,18 +359,6 @@ export async function getHistory(name: string, limit = 60): Promise<ProbeRecord[
   return results;
 }
 
-/** SQL list of the statuses in which the server answered: alive, or alive behind auth, payment or a missing input. */
-const ANSWERED_STATUSES_SQL = `('ok', ${[...GATED_STATUSES].map((s) => `'${s}'`).join(', ')})`;
-
-/** Whether any probe of the server ever got an answer. One index row for a server that did; a server page is noindex until then. */
-export async function serverEverAnswered(name: string): Promise<boolean> {
-  const row = await db()
-    .prepare(`SELECT 1 AS answered FROM probes WHERE name = ? AND status IN ${ANSWERED_STATUSES_SQL} LIMIT 1`)
-    .bind(name)
-    .first<{ answered: number }>();
-  return row !== null;
-}
-
 export async function getSiblings(hash: string, except: string, limit = 12): Promise<Array<Pick<ServerRecord, 'name' | 'host' | 'status'>>> {
   const { results } = await db()
     .prepare('SELECT name, host, status FROM servers WHERE toolset_hash = ? AND name <> ? ORDER BY name LIMIT ?')
@@ -378,11 +367,6 @@ export async function getSiblings(hash: string, except: string, limit = 12): Pro
   return results;
 }
 
-/**
- * Everything the server page reads, in one round trip: the row, its history, the servers with the same tool set,
- * whether it ever answered, and the latest run without its long lists. The page made them in two awaits and a third
- * one for a server that never answered; each await costs CPU in the D1 client.
- */
 export type RelatedServer = Pick<ServerRecord, 'name' | 'title' | 'host' | 'status'>;
 
 /** Words that say nothing about what a server does, so no related-servers search runs on them. */
@@ -427,10 +411,10 @@ function relatedStatement(d: D1Database, words: string[], except: string, limit:
 export const RELATED_LIMIT = 8;
 
 /**
- * Everything the server page reads, in one round trip: the row, its history, the servers with the same tool set,
- * whether it ever answered, the latest run without its long lists, and the links to other servers: the neighbours
- * on the same host, and the servers whose text mentions a word of the name. The page made them in two awaits and
- * a third one for a server that never answered; each await costs CPU in the D1 client.
+ * Everything the server page reads, in one round trip: the row, its history, the servers with the same tool set
+ * (the first by name, which the page needs for its robots rule: src/lib/indexing.ts), the latest run without its
+ * long lists, and the links to other servers: the neighbours on the same host, and the servers whose text mentions
+ * a word of the name. The page made them in separate awaits before; each await costs CPU in the D1 client.
  *
  * The links are the crawl path between server pages: the lists (/servers?...) are closed to crawlers, so without
  * them a server page is reached from the sitemap only, and Google indexes few pages that no page links to.
@@ -439,7 +423,6 @@ export async function serverPage(name: string): Promise<{
   server: ServerRecord | null;
   history: ProbeRecord[];
   siblings: Array<Pick<ServerRecord, 'name' | 'host' | 'status'>>;
-  everAnswered: boolean;
   run: Omit<RunSummary, 'topHosts' | 'changes' | 'heaviest'> | null;
   /** Other servers on the same host: the ones just after this name and just before it, so every page on a host links to different ones and the chain covers the host. */
   onHost: RelatedServer[];
@@ -451,12 +434,11 @@ export async function serverPage(name: string): Promise<{
   const summary = summaryWithout(['topHosts', 'changes', 'heaviest']);
   const word = relatedWord(name);
   const half = RELATED_LIMIT / 2;
-  const [server, history, siblings, answered, run, after, before, similar] = await d.batch([
+  const [server, history, siblings, run, after, before, similar] = await d.batch([
     d.prepare('SELECT * FROM servers WHERE name = ?').bind(name),
     d.prepare('SELECT probed_at, status, init_ms, tool_count, tools_tokens, claude_tokens FROM probes WHERE name = ? ORDER BY probed_at DESC LIMIT ?').bind(name, 60),
     // A server with no tool set hash has no siblings: = NULL matches nothing.
     d.prepare('SELECT name, host, status FROM servers WHERE toolset_hash = (SELECT toolset_hash FROM servers WHERE name = ?) AND name <> ? ORDER BY name LIMIT ?').bind(name, name, 12),
-    d.prepare(`SELECT 1 AS answered FROM probes WHERE name = ? AND status IN ${ANSWERED_STATUSES_SQL} LIMIT 1`).bind(name),
     d.prepare(`SELECT ${summary.sql} AS summary FROM runs ORDER BY probed_at DESC LIMIT 1`).bind(...summary.binds),
     // Both walk the (host, name) index from this name outwards: half rows each, nothing else read.
     d.prepare('SELECT name, title, host, status FROM servers WHERE host = (SELECT host FROM servers WHERE name = ?) AND name > ? ORDER BY name LIMIT ?').bind(name, name, half),
@@ -471,7 +453,6 @@ export async function serverPage(name: string): Promise<{
     server: row,
     history: history.results as ProbeRecord[],
     siblings: siblings.results as Array<Pick<ServerRecord, 'name' | 'host' | 'status'>>,
-    everAnswered: (answered.results as unknown[]).length > 0,
     run: latest ? (JSON.parse(latest.summary) as Omit<RunSummary, 'topHosts' | 'changes' | 'heaviest'>) : null,
     onHost,
     similar: (similar.results as RelatedServer[]).filter((s) => !seen.has(s.name)),
@@ -997,8 +978,9 @@ export async function serverSitemapChunks(size: number, lastmod: string): Promis
 
 /**
  * The <url> lines of one sitemap chunk, made by D1: a rowid range, so the read touches only its own rows.
- * A server that never answered a probe stays out: its page says only "timeout" or "error", and
- * Google reads such a page as a soft 404. The EXISTS runs for the servers that are down now only.
+ * Only the pages that a search engine may index are in it: a server with a tool list, the first by name of its
+ * tool set (INDEXABLE_SQL in indexing.ts, the rule of the server page). A sitemap that names pages with noindex
+ * tells a crawler to spend its visits on pages it must then drop.
  * D1 writes the lines, so the Worker parses one string, not 5 000 rows, and builds no line itself; building
  * them was most of a chunk's 15 ms of CPU at the median. `prefix` is the escaped URL before the name.
  */
@@ -1008,8 +990,7 @@ export async function sitemapChunkLines(chunk: number, size: number, prefix: str
       `SELECT group_concat('  <url><loc>' || ? || replace(replace(replace(replace(name, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;')
            || '</loc><lastmod>' || substr(probed_at, 1, 10) || '</lastmod></url>', char(10) ORDER BY rowid) AS lines
          FROM servers WHERE rowid >= ? AND rowid < ?
-         AND (status IN ${ANSWERED_STATUSES_SQL}
-           OR EXISTS (SELECT 1 FROM probes WHERE probes.name = servers.name AND probes.status IN ${ANSWERED_STATUSES_SQL}))`
+         AND ${INDEXABLE_SQL}`
     )
     .bind(prefix, chunk * size, (chunk + 1) * size)
     .first<{ lines: string | null }>();

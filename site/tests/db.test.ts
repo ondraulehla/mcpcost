@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { env } from 'cloudflare:workers';
 import { memoryD1, type MemoryD1 } from './d1';
 import { countByStatus, latestRun, latestRunWithTrend, listServers, recentChanges, relatedWord, runsBetween, searchWords, serverPage, similarByTitle, sitemapChunkLines } from '../src/lib/db';
-import { GATED_STATUSES } from '../../packages/mcpcost/src/types';
+import { indexableServer } from '../src/lib/indexing';
 
 /**
  * The queries that moved work from the Worker into D1 (json_remove, json_extract, group_concat): their answers
@@ -82,36 +82,35 @@ describe('an empty runs table', () => {
 describe('sitemap lines made by D1', () => {
   const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const base = 'https://mcpcost.ulehla.dev';
-  // rowid = position + 1. The servers that never got an answer stay out; one that is down now but answered once stays in.
+  // rowid = position + 1. In the sitemap: a server with a tool list, and of the servers with one tool set only the first by name.
   const servers = [
-    { name: 'io.github.a/one', status: 'ok', probed_at: '2026-10-24T08:01:00.000Z', answeredOnce: false },
-    { name: 'com.x/a&b<c>"d"', status: 'auth', probed_at: '2026-10-23T08:02:00.000Z', answeredOnce: false },
-    { name: 'io.github.down/never', status: 'timeout', probed_at: '2026-10-24T08:03:00.000Z', answeredOnce: false },
-    { name: 'io.github.down/once', status: 'dns', probed_at: '2026-10-22T08:04:00.000Z', answeredOnce: true },
-    { name: 'npm:pkg-needs-env', status: 'needs_env', probed_at: '2026-10-21T08:05:00.000Z', answeredOnce: false }
+    { name: 'io.github.a/one', status: 'ok', probed_at: '2026-10-24T08:01:00.000Z', tools: 4, hash: 'h1', derived: null, listed: true },
+    { name: 'com.x/a&b<c>"d"', status: 'ok', probed_at: '2026-10-23T08:02:00.000Z', tools: 2, hash: 'h2', derived: null, listed: true },
+    { name: 'io.github.down/never', status: 'timeout', probed_at: '2026-10-24T08:03:00.000Z', tools: null, hash: null, derived: null, listed: false },
+    { name: 'com.gated/no-count', status: 'auth', probed_at: '2026-10-22T08:04:00.000Z', tools: null, hash: null, derived: null, listed: false },
+    { name: 'com.gated/package-count', status: 'auth', probed_at: '2026-10-21T08:05:00.000Z', tools: null, hash: null, derived: 12, listed: true },
+    { name: 'io.github.z/copy-of-one', status: 'ok', probed_at: '2026-10-21T08:06:00.000Z', tools: 4, hash: 'h1', derived: null, listed: false },
+    { name: 'io.github.empty/list', status: 'ok', probed_at: '2026-10-21T08:07:00.000Z', tools: 0, hash: 'h0', derived: null, listed: false }
   ];
-  const answered = (s: (typeof servers)[number]) => s.status === 'ok' || GATED_STATUSES.has(s.status) || s.answeredOnce;
   /** The lines as the route built them in the Worker before: one per server row, the whole URL escaped. */
   const before = (from: number, to: number) =>
     servers
       .map((s, i) => ({ ...s, rowid: i + 1 }))
-      .filter((s) => s.rowid >= from && s.rowid < to && answered(s))
+      .filter((s) => s.rowid >= from && s.rowid < to && s.listed)
       .map((s) => `  <url><loc>${escape(`${base}/s/${s.name}`)}</loc><lastmod>${s.probed_at.slice(0, 10)}</lastmod></url>`)
       .join('\n');
 
   beforeEach(() => {
-    const server = db.sql.prepare("INSERT INTO servers (name, url, host, transport, probed_at, status) VALUES (?, 'https://x.example/mcp', 'x.example', 'streamable-http', ?, ?)");
-    const probe = db.sql.prepare('INSERT INTO probes (name, probed_at, status) VALUES (?, ?, ?)');
-    for (const s of servers) {
-      server.run(s.name, s.probed_at, s.status);
-      probe.run(s.name, '2026-10-03T00:00:00.000Z', s.answeredOnce ? 'ok' : s.status);
-    }
+    const server = db.sql.prepare(
+      "INSERT INTO servers (name, url, host, transport, probed_at, status, tool_count, toolset_hash, derived_tool_count) VALUES (?, 'https://x.example/mcp', 'x.example', 'streamable-http', ?, ?, ?, ?, ?)"
+    );
+    for (const s of servers) server.run(s.name, s.probed_at, s.status, s.tools, s.hash, s.derived);
   });
 
   it('are the lines the Worker made, byte for byte, escaped and in rowid order', async () => {
     const lines = await sitemapChunkLines(0, 5_000, escape(`${base}/s/`));
     expect(lines).toBe(before(0, 5_000));
-    expect(lines.split('\n')).toHaveLength(4);
+    expect(lines.split('\n')).toHaveLength(3);
     expect(lines).toContain('com.x/a&amp;b&lt;c&gt;&quot;d&quot;');
   });
 
@@ -119,6 +118,13 @@ describe('sitemap lines made by D1', () => {
     expect(await sitemapChunkLines(0, 2, escape(`${base}/s/`))).toBe(before(0, 2));
     expect(await sitemapChunkLines(1, 2, escape(`${base}/s/`))).toBe(before(2, 4));
     expect(await sitemapChunkLines(9, 2, escape(`${base}/s/`))).toBe('');
+  });
+
+  it('name the same pages that the server page leaves open to an index', async () => {
+    for (const s of servers) {
+      const page = await serverPage(s.name);
+      expect(indexableServer(page.server!, page.siblings), s.name).toBe(s.listed);
+    }
   });
 });
 
@@ -178,14 +184,12 @@ describe('the server page in one round trip', () => {
     expect(page.server?.name).toBe('a/one');
     expect(page.history.map((h) => h.probed_at)).toEqual(['2026-10-25T08:00:00.000Z', '2026-10-24T08:00:00.000Z']);
     expect(page.siblings.map((s) => s.name)).toEqual(['b/twin']);
-    expect(page.everAnswered).toBe(true);
     expect(page.run && 'topHosts' in page.run).toBe(false);
   });
 
-  it('has no siblings without a tool set, knows a server that never answered, and gives null for an unknown name', async () => {
+  it('has no siblings without a tool set, and gives null for an unknown name', async () => {
     const page = await serverPage('c/alone');
     expect(page.siblings).toEqual([]);
-    expect(page.everAnswered).toBe(false);
     expect((await serverPage('nobody/here')).server).toBeNull();
   });
 

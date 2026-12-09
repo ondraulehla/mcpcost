@@ -1,13 +1,14 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import { indexableServer } from '../../lib/indexing';
 import { reportUrl } from '../../lib/report';
 import { serverPage, similarByTitle, listingsOf, bundleOf } from '../../lib/db';
 import { bucket, label, ms, num, tokens, date, windowShare, modelName } from '../../lib/format';
 import { fixFor } from '../../lib/fixes';
 
 const name = Astro.params.name ?? '';
-// One round trip for the row, its history, its siblings, whether it ever answered, and the latest run.
-const { server, history, siblings, everAnswered, run, onHost, word, ...related } = await serverPage(name);
+// One round trip for the row, its history, its siblings and the latest run.
+const { server, history, siblings, run, onHost, word, ...related } = await serverPage(name);
 if (!server) {
   return new Response('Not found', { status: 404 });
 }
@@ -34,11 +35,10 @@ const report = reportUrl({ name, statusLabel: label(server.status), probed: date
 const badgeMd = `[![mcpcost](${site}/badge/${name}.svg)](${site}/s/${name})`;
 const badgeHtml = `<a href="${site}/s/${name}"><img src="${site}/badge/${name}.svg" alt="mcpcost" height="20"></a>`;
 const reachable = history.filter((h) => h.status === 'ok' || h.status === 'auth' || h.status === 'payment').length;
-// A server that never answered has a page that says only "timeout" or "error". Google reads that as a soft 404,
-// so the page is noindex (links still followed) until one probe gets an answer. The sitemap applies the same rule.
-// An entry the probe does not run has no result to show, so its page is noindex as well.
-const answered = server.status !== 'unprobed' && (bucket(server.status) !== 'down' || history.some((h) => bucket(h.status) !== 'down') || everAnswered);
-const robots = answered ? undefined : 'noindex, follow';
+// For the index of a search engine: only a page with a tool list to show, and only the first by name of the servers
+// with one tool set (src/lib/indexing.ts has the rule and the reason). Every other page is noindex, with its links
+// still followed. The sitemap applies the same rule.
+const robots = indexableServer(server, siblings) ? undefined : 'noindex, follow';
 const heading = server.title ?? server.server_name ?? name;
 /** The catalogs that list a server from outside the registry (registry_status "listed"). */
 const listings = listingsOf(server);

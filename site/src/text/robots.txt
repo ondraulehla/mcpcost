@@ -28,6 +28,10 @@ Disallow: /track
 User-agent: *
 Allow: /
 Crawl-delay: 2
+# Each server has a feed and a badge. In November 2026 six of ten requests of Google went to these, and neither is a page:
+# the feed says what the page says, and the badge is a picture of two numbers. /changes.xml, the feed of the board, stays open.
+Disallow: /s/*.xml$
+Disallow: /badge/
 # The list is one page of fifty servers at a time; every sort, filter and page is a separate database read.
 # Crawlers get the first page and every server's own page (all in the sitemap), not the thousands of list variants.
 Disallow: /servers?
