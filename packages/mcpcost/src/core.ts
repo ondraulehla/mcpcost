@@ -11,7 +11,7 @@ import type { OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.
 import type { jsonSchemaValidator, JsonSchemaValidator, JsonSchemaValidatorResult } from '@modelcontextprotocol/sdk/validation/types.js';
 import type { AuthKind, AuthMetadata, ProbeResult, ProbeStatus, RemoteTransport } from './types.js';
 
-export const VERSION = '0.3.5';
+export const VERSION = '0.3.6';
 /**
  * The address is the page for the publisher of a server: what the probe sends, where the page of the server is and how
  * to report a wrong result. Until 2026-12-08 it was the repository, and the publishers who read their logs wrote there.

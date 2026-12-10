@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
-import { findByPackage, findByUrl, getServer, latestRun, listServers, SORTS, MAX_NUMBERED_PAGE, decodeCursor, encodeCursor, type ServerRecord, type SortKey } from './db';
+import { findByPackage, findByUrl, getServer, latestRun, listServers, SORTS, MAX_NUMBERED_PAGE, decodeCursor, encodeCursor, type SortKey } from './db';
 import { gatedExtras, packageCount } from './gated';
 import { label } from './format';
 import { probeRemoteRaw } from '../../../packages/mcpcost/src/core.ts';
-import { diagnose } from './diagnosis';
+import { diagnose, failureOf } from './diagnosis';
 import { payloadBytes, BYTES_PER_TOKEN } from '../../../packages/mcpcost/src/payload.ts';
 import { liveClaudeCount } from './claude';
 import { formatComparison } from '../../../packages/mcpcost/src/compare.ts';
@@ -46,14 +46,7 @@ type RegisterTool = <Args>(
 /**
  * mcpcost as an MCP server: five tools over the same data as the board.
  * Stateless, one server instance per request, JSON responses.
- *//** The cause, the action and the error text of a board record that is not ok; nothing for one that is. */
-function failure(s: ServerRecord): { diagnosis?: NonNullable<ReturnType<typeof diagnose>>; errorOutput?: string } {
-  const diagnosis = diagnose({ status: s.status, transport: s.transport, url: s.url, httpStatus: s.http_status, error: s.error, authKind: s.auth_kind, authDocumentation: s.auth_documentation, protocolVersion: s.protocol_version });
-  if (!diagnosis) return {};
-  return { diagnosis, ...(s.error ? { errorOutput: s.error.slice(0, 600) } : {}) };
-}
-
-/** Why a client cannot use the server now and what its user can do: lib/diagnosis.ts. */
+ *//** Why a client cannot use the server now and what its user can do: lib/diagnosis.ts. */
 const DIAGNOSIS = z
   .object({
     cause: z.string().describe('Why the server gives no tool list'),
@@ -157,7 +150,7 @@ function build(): McpServer {
         latencyMs: { initialize: s.init_ms, toolsList: s.tools_ms }, topTools: s.top_tools ? JSON.parse(s.top_tools) : null,
         probedAt: s.probed_at, page: `${SITE}/s/${s.name}`,
         ...gatedExtras(s),
-        ...failure(s)
+        ...failureOf(s)
       };
       return { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], structuredContent: out };
     }
@@ -250,7 +243,7 @@ function build(): McpServer {
             url: u.toString(), status: s.status, statusLabel: label(s.status), inRegistry: true, name: s.name,
             toolCount: s.tool_count ?? undefined, claudeTokens: s.claude_tokens ?? undefined, toolsTokens: s.tools_tokens ?? undefined,
             probedAt: s.probed_at, page: `${SITE}/s/${s.name}`,
-            ...failure(s)
+            ...failureOf(s)
           };
           return { content: [{ type: 'text', text: JSON.stringify(stored, null, 2) }], structuredContent: stored };
         }

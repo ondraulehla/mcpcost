@@ -108,11 +108,11 @@ const TOOLS = [
     name: 'lookup_server',
     title: 'Look up a registry server on the board',
     description:
-      'Reads the public board\'s latest daily probe of one server in the official MCP registry: status, how a client gets access, the exact Claude token cost of its tool definitions, tool count, latency and the history of changes. Instant, no connection to the server, with a registry name or with the endpoint URL as the registry lists it. Use it when the server is in the registry; use search_servers when you do not know its name, and measure_server to probe a URL or a local command here and now. A server that needs sign-in has no token count of its own on the board: fromPackage then gives the count of the publisher\'s own package when the board measured one, and measureYourself gives the commands for a count with your own sign-in. A name or URL that is not on the board returns isError with a short message that points to measure_server.',
+      'Reads the public board\'s latest daily probe of one server in the official MCP registry: status, how a client gets access, the exact Claude token cost of its tool definitions, tool count, latency and the history of changes. Instant, no connection to the server, with a registry name, with the endpoint URL as the registry lists it, or with the name of the npm or PyPI package of a local server. For a server that does not connect or does not start, diagnosis gives the cause and what the user can do, and errorOutput the text of the failure. Use it when the server is in the registry; use search_servers when you do not know its name, and measure_server to probe a URL or a local command here and now. A server that needs sign-in has no token count of its own on the board: fromPackage then gives the count of the publisher\'s own package when the board measured one, and measureYourself gives the commands for a count with your own sign-in. A name or URL that is not on the board returns isError with a short message that points to measure_server.',
     annotations: READ_ONLY,
     inputSchema: {
       type: 'object',
-      properties: { nameOrUrl: { type: 'string', description: 'The registry name, for example io.github.owner/name, or the https URL of the endpoint as the registry lists it; both are looked up on the board, nothing is contacted' } },
+      properties: { nameOrUrl: { type: 'string', description: 'The registry name, for example io.github.owner/name, or the https URL of the endpoint as the registry lists it, or the name of the npm or PyPI package of a local server; each is looked up on the board, nothing is contacted' } },
       required: ['nameOrUrl']
     },
     outputSchema: {
@@ -137,7 +137,9 @@ const TOOLS = [
         latencyMs: TOKEN_FIELDS.latencyMs,
         topTools: { type: 'array', description: 'The five most expensive tools: name and o200k_base tokens' },
         probedAt: { type: 'string', description: 'ISO 8601 time of the probe' },
-        page: { type: 'string', description: 'The server\'s page on the board' }
+        page: { type: 'string', description: 'The server\'s page on the board' },
+        diagnosis: { type: 'object', description: 'For a server whose status is not ok: cause (why it gives no tool list), whatToDo (what its user can do) and, for a known start error, fixPage. Tell the user both.' },
+        errorOutput: { type: 'string', description: 'For a server whose status is not ok: the first lines of the failure' }
       })
     }
   },

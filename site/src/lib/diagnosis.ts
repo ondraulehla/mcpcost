@@ -1,3 +1,4 @@
+import type { ServerRecord } from './db';
 import { fixFor } from './fixes';
 
 /**
@@ -113,4 +114,14 @@ export function diagnose(s: Diagnosed): Diagnosis | undefined {
     default:
       return { cause: 'The handshake did not complete.', whatToDo: 'Call check_server for the state at this minute, and read the error.' };
   }
+}
+
+/**
+ * The cause, the action and the error text of a board record that is not ok; nothing for one that is. The MCP tools
+ * and the JSON of a server (/api/s/<name>.json) give the same two fields.
+ */
+export function failureOf(s: Pick<ServerRecord, 'status' | 'transport' | 'url' | 'http_status' | 'error' | 'auth_kind' | 'auth_documentation' | 'protocol_version'>): { diagnosis?: Diagnosis; errorOutput?: string } {
+  const diagnosis = diagnose({ status: s.status, transport: s.transport, url: s.url, httpStatus: s.http_status, error: s.error, authKind: s.auth_kind, authDocumentation: s.auth_documentation, protocolVersion: s.protocol_version });
+  if (!diagnosis) return {};
+  return { diagnosis, ...(s.error ? { errorOutput: s.error.slice(0, 600) } : {}) };
 }

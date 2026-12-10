@@ -3,7 +3,7 @@
   "name": "io.github.ondraulehla/mcpcost",
   "title": "mcpcost",
   "description": "Health and token cost of every remote MCP registry server, probed daily. Look up, search, or probe.",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "websiteUrl": "https://mcpcost.ulehla.dev",
   "repository": {
     "url": "https://github.com/ondraulehla/mcpcost",
