@@ -21,7 +21,9 @@ Each MCP server puts its tool definitions into the context of every session. A s
 
 4. Say so when a server costs more than 10,000 tokens, and name a lighter server for the same job if the search has one. A server that needs sign-in has no count of its own: `fromPackage` is the count of the package of its publisher, so say where the number is from.
 
-5. Then add the server that the user picks. In Claude Code: `claude mcp add --transport http <name> <url>` for a remote server.
+5. Do not pick by cost alone. The cheapest row of a search can be a small server that few people use. Read the title and the publisher of each row, and prefer the server of the vendor of the product when the registry has one.
+
+6. Then add the server that the user picks. In Claude Code: `claude mcp add --transport http <name> <url>` for a remote server.
 
 ## Limits
 
