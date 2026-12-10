@@ -466,7 +466,8 @@ if (alarms.length) {
   for (const a of alarms) say(`- ${a}`);
   say();
   say('Which networks and agents: the tables above. A hosting network with browser agents walking the list variants is a scraper; add its ASN to SCRAPER_ASNS in site/edge/rules.mjs and the Edge rules workflow blocks it before the Worker. A verified crawler on the list variants is blocked by the zone already; one that still shows here got through, so check the rules.');
-  for (const a of alarms) console.log(`::error::${a}`);
+  // A warning, not an error: the run stays green when a threshold is crossed (the issue has the report).
+  for (const a of alarms) console.log(`::warning::${a}`);
 } else say('Nothing over the thresholds.');
 
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');

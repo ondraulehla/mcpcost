@@ -1,6 +1,7 @@
 name: Watch the edge
 # Every hour: who read the board, what it cost, and whether a scraper got past the zone's rules.
-# A threshold crossed turns the run red and opens (or adds to) the issue labelled edge-watch.
+# A threshold crossed opens (or adds to) the issue labelled edge-watch. The run stays green: until 2026-12-10 it turned
+# red, and the mail about a failed run read as a broken build. The run is red only when Cloudflare could not be asked.
 on:
   schedule:
     - cron: '23 * * * *'
@@ -13,7 +14,7 @@ on:
         description: 'End of the window, ISO 8601 UTC (default: two minutes ago)'
         required: false
       quiet:
-        description: 'Only write the report: no issue and no red run when a threshold is crossed (for a look back at a past window)'
+        description: 'Only write the report: no issue when a threshold is crossed (for a look back at a past window)'
         type: boolean
         required: false
         default: false
@@ -92,7 +93,7 @@ jobs:
             gh label create edge-watch --color d93f0b --description 'The edge watch found a scraper or a spike' 2>/dev/null || true
             gh issue create --title "Edge watch: $ALARM" --label edge-watch --body-file "${{ runner.temp }}/issue.md"
           fi
-      - name: Fail the run when a threshold was crossed or Cloudflare could not be asked
-        # A quiet run still fails when Cloudflare could not be asked (no alarm text); it only keeps quiet about thresholds.
-        if: ${{ steps.watch.outcome == 'failure' && (steps.watch.outputs.alarm == '' || !inputs.quiet) }}
+      - name: Fail the run when Cloudflare could not be asked
+        # The script failed and gave no alarm text: there is no report. A crossed threshold is in the issue, not in a red run.
+        if: ${{ steps.watch.outcome == 'failure' && steps.watch.outputs.alarm == '' }}
         run: exit 1
