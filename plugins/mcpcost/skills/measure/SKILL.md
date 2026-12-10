@@ -1,6 +1,7 @@
 ---
 name: measure
-description: Measure what the MCP servers in the user's configs cost in context tokens, with npx mcpcost. Use when the user asks what their MCP servers cost, which server is heaviest, or whether to drop one.
+description: Measures what the MCP servers in the user's configs cost in context tokens, with npx mcpcost. Use when the context window is full and MCP tools take a large part of it, or when the user asks what their MCP servers cost, which server is the heaviest, or which one to drop.
+when_to_use: 'Example requests: "my context is full", "I keep running out of context", "/context shows a lot of MCP tools", "how many tokens do my MCP servers use", "which MCP server costs the most", "which MCP servers can I remove".'
 ---
 
 # Measure the token cost of the user's MCP servers
@@ -29,6 +30,6 @@ Every MCP server hands the agent its tool definitions at the start of a session.
 - Claude Code defers MCP tool definitions with tool search, so the per-turn cost there is lower than the measured total. Cursor, Windsurf and Gemini CLI load every definition up front, so there the total applies as measured.
 - For a project that commits its `.mcp.json`, suggest `npx mcpcost --budget <tokens>` in CI. It exits with code 1 when the total is above the budget. The GitHub Action is `ondraulehla/mcpcost@v1`.
 
-## Look up a server before it is added
+## A server that is too heavy
 
-The `mcpcost` MCP server of this plugin answers for every server in the official MCP registry: `lookup_server`, `search_servers`, `compare_servers` (two to five servers side by side), `check_server` (a live probe of any URL) and `registry_summary`. Use it when the user considers a server and wants to know if it is alive and what it costs before it goes into the config.
+The `mcpcost` MCP server of this plugin can find a lighter server for the same job: `search_servers` with one word for the job and `sort: "claude-asc"`, then `compare_servers`. The skill `pick-server` has the steps. For a server that does not start in the measurement, use the skill `fix-server`.

@@ -116,6 +116,32 @@ describe('the tools of the MCP server', () => {
     expect(alpha.measureYourself).toBeUndefined();
   });
 
+  it('say why a server does not start and what its user can do, in lookup_server and in check_server', async () => {
+    db.sql
+      .prepare(
+        "INSERT INTO servers (name, title, url, host, transport, probed_at, status, error) VALUES ('io.github.old/fast', 'Fast', 'pypi:fast-mcp==0.3.1', 'pypi.org', 'stdio', '2026-12-10T16:00:00.000Z', 'needs_old_sdk', ?), ('io.github.gone/away', 'Away', 'https://away.example/mcp', 'away.example', 'streamable-http', '2026-12-10T08:00:00.000Z', 'dns', 'getaddrinfo ENOTFOUND away.example')"
+      )
+      .run("MCP error -32000: Connection closed\nModuleNotFoundError: No module named 'mcp.server.fastmcp'");
+    const tools = (await rpc('tools/list')).result?.tools as Tool[];
+    const ajv = new Ajv({ strict: false, allErrors: true });
+    const old = (await rpc('tools/call', { name: 'lookup_server', arguments: { nameOrUrl: 'io.github.old/fast' } })).result?.structuredContent as Record<string, any>;
+    expect(old.diagnosis.cause).toContain('mcp 2.0');
+    expect(old.diagnosis.whatToDo).toContain('uvx --with "mcp<2" fast-mcp');
+    expect(old.diagnosis.fixPage).toBe('https://mcpcost.ulehla.dev/errors/no-module-named-mcp-server-fastmcp');
+    expect(old.errorOutput).toContain("No module named 'mcp.server.fastmcp'");
+    const lookup = ajv.compile(tools.find((t) => t.name === 'lookup_server')!.outputSchema);
+    expect(lookup(old), JSON.stringify(lookup.errors)).toBe(true);
+    // The stored record of a URL the board knows: the same diagnosis, with no connection.
+    const gone = (await rpc('tools/call', { name: 'check_server', arguments: { url: 'https://away.example/mcp' } })).result?.structuredContent as Record<string, any>;
+    expect(gone).toMatchObject({ status: 'dns', inRegistry: true, diagnosis: { cause: expect.stringContaining('does not resolve'), whatToDo: expect.stringContaining('search_servers') } });
+    const check = ajv.compile(tools.find((t) => t.name === 'check_server')!.outputSchema);
+    expect(check(gone), JSON.stringify(check.errors)).toBe(true);
+    // A server that answers has none.
+    const alpha = (await rpc('tools/call', { name: 'lookup_server', arguments: { nameOrUrl: 'io.github.one/alpha' } })).result?.structuredContent as Record<string, unknown>;
+    expect(alpha.diagnosis).toBeUndefined();
+    expect(alpha.errorOutput).toBeUndefined();
+  });
+
   it('leave a server with no tools out of a cheapest-first search, and say so', async () => {
     db.sql
       .prepare("INSERT INTO servers (name, title, url, host, transport, probed_at, status, tool_count, tools_tokens, claude_tokens) VALUES ('io.github.zero/empty', 'Empty', 'https://empty.example/mcp', 'empty.example', 'streamable-http', '2026-12-01T12:00:00.000Z', 'ok', 0, 0, 0)")

@@ -42,7 +42,7 @@
       {
         "name": "lookup_server",
         "title": "Look up a registry server",
-        "description": "Reads the board's latest daily probe of one server in the official MCP registry: status, how a client gets access, the exact Claude token cost of its tool definitions, tool count, latency and the most expensive tools. Instant, no connection to the server. Use it when the server is in the registry; use search_servers when you do not know its name, and check_server to probe a URL that is not in the registry. A server that needs sign-in has no token count of its own on the board: fromPackage then gives the count of the publisher's own package when the board measured one, and measureYourself gives the commands for a count with your own sign-in. A name or URL that is not on the board returns isError with a short message.",
+        "description": "Reads the board's latest daily probe of one server in the official MCP registry: status, how a client gets access, the exact Claude token cost of its tool definitions, tool count, latency and the most expensive tools. Instant, no connection to the server. For a server that does not connect or does not start, diagnosis gives the cause and what the user can do, and errorOutput the text of the failure. Use it when the server is in the registry; use search_servers when you do not know its name, and check_server to probe a URL that is not in the registry. A server that needs sign-in has no token count of its own on the board: fromPackage then gives the count of the publisher's own package when the board measured one, and measureYourself gives the commands for a count with your own sign-in. A name or URL that is not on the board returns isError with a short message.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -361,6 +361,33 @@
             "measureYourself": {
               "type": "string",
               "description": "For a server that needs sign-in and has no token count of its own: the commands that measure it on your machine with your own sign-in"
+            },
+            "diagnosis": {
+              "type": "object",
+              "properties": {
+                "cause": {
+                  "type": "string",
+                  "description": "Why the server gives no tool list"
+                },
+                "whatToDo": {
+                  "type": "string",
+                  "description": "What the person who wants to use the server can do"
+                },
+                "fixPage": {
+                  "type": "string",
+                  "description": "A page of the board with the code change, for a known start error"
+                }
+              },
+              "required": [
+                "cause",
+                "whatToDo"
+              ],
+              "additionalProperties": true,
+              "description": "For a server whose status is not ok: the cause and the action for its user. Tell the user both."
+            },
+            "errorOutput": {
+              "type": "string",
+              "description": "For a server whose status is not ok: the first lines of the failure, from the error of the request or the output of the package at start"
             }
           },
           "required": [
@@ -604,7 +631,7 @@
       {
         "name": "check_server",
         "title": "Probe a server live",
-        "description": "Connects to an MCP server URL now (initialize and tools/list, 10 s timeout) and reports status, protocol, how a client gets access, tool names and the token cost of the tool definitions: exact in Claude when the counter is available, else an estimate from the schema size. Use it for a URL that is not in the official registry, or to see the state this minute; for a registry server prefer lookup_server, which is instant. Sends no credentials: a server that needs them comes back with status \"auth\", not an error. A URL that is not https, or a server that does not answer, returns its failure as status and error. The requests are the ones the MCP specification defines for a client (https://modelcontextprotocol.io/specification): the initialize handshake and tools/list over Streamable HTTP or SSE; the tool calls no tool of the server.",
+        "description": "Connects to an MCP server URL now (initialize and tools/list, 10 s timeout) and reports status, protocol, how a client gets access, tool names and the token cost of the tool definitions: exact in Claude when the counter is available, else an estimate from the schema size. Use it for a URL that is not in the official registry, or to see the state this minute; for a registry server prefer lookup_server, which is instant. Sends no credentials: a server that needs them comes back with status \"auth\", not an error. When the status is not ok, diagnosis gives the cause and what the user can do. A URL that is not https, or a server that does not answer, returns its failure as status and error. The requests are the ones the MCP specification defines for a client (https://modelcontextprotocol.io/specification): the initialize handshake and tools/list over Streamable HTTP or SSE; the tool calls no tool of the server.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -744,6 +771,29 @@
             "error": {
               "type": "string",
               "description": "The first line of the failure, when status is not ok"
+            },
+            "diagnosis": {
+              "type": "object",
+              "properties": {
+                "cause": {
+                  "type": "string",
+                  "description": "Why the server gives no tool list"
+                },
+                "whatToDo": {
+                  "type": "string",
+                  "description": "What the person who wants to use the server can do"
+                },
+                "fixPage": {
+                  "type": "string",
+                  "description": "A page of the board with the code change, for a known start error"
+                }
+              },
+              "required": [
+                "cause",
+                "whatToDo"
+              ],
+              "additionalProperties": true,
+              "description": "For a server whose status is not ok: the cause and the action for its user. Tell the user both."
             }
           },
           "required": [

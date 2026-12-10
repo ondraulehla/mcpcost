@@ -2,10 +2,11 @@ import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
-import { findByUrl, getServer, latestRun, listServers, SORTS, MAX_NUMBERED_PAGE, decodeCursor, encodeCursor, type SortKey } from './db';
+import { findByUrl, getServer, latestRun, listServers, SORTS, MAX_NUMBERED_PAGE, decodeCursor, encodeCursor, type ServerRecord, type SortKey } from './db';
 import { gatedExtras, packageCount } from './gated';
 import { label } from './format';
 import { probeRemoteRaw } from '../../../packages/mcpcost/src/core.ts';
+import { diagnose } from './diagnosis';
 import { payloadBytes, BYTES_PER_TOKEN } from '../../../packages/mcpcost/src/payload.ts';
 import { liveClaudeCount } from './claude';
 import { formatComparison } from '../../../packages/mcpcost/src/compare.ts';
@@ -45,7 +46,25 @@ type RegisterTool = <Args>(
 /**
  * mcpcost as an MCP server: five tools over the same data as the board.
  * Stateless, one server instance per request, JSON responses.
- */
+ *//** The cause, the action and the error text of a board record that is not ok; nothing for one that is. */
+function failure(s: ServerRecord): { diagnosis?: NonNullable<ReturnType<typeof diagnose>>; errorOutput?: string } {
+  const diagnosis = diagnose({ status: s.status, transport: s.transport, url: s.url, httpStatus: s.http_status, error: s.error, authKind: s.auth_kind, authDocumentation: s.auth_documentation, protocolVersion: s.protocol_version });
+  if (!diagnosis) return {};
+  return { diagnosis, ...(s.error ? { errorOutput: s.error.slice(0, 600) } : {}) };
+}
+
+/** Why a client cannot use the server now and what its user can do: lib/diagnosis.ts. */
+const DIAGNOSIS = z
+  .object({
+    cause: z.string().describe('Why the server gives no tool list'),
+    whatToDo: z.string().describe('What the person who wants to use the server can do'),
+    fixPage: z.string().optional().describe('A page of the board with the code change, for a known start error')
+  })
+  .passthrough()
+  .optional()
+  .describe('For a server whose status is not ok: the cause and the action for its user. Tell the user both.');
+
+
 function build(): McpServer {
   const server = new McpServer(
     {
@@ -77,7 +96,7 @@ function build(): McpServer {
     {
       title: 'Look up a registry server',
       description:
-        "Reads the board's latest daily probe of one server in the official MCP registry: status, how a client gets access, the exact Claude token cost of its tool definitions, tool count, latency and the most expensive tools. Instant, no connection to the server. Use it when the server is in the registry; use search_servers when you do not know its name, and check_server to probe a URL that is not in the registry. A server that needs sign-in has no token count of its own on the board: fromPackage then gives the count of the publisher's own package when the board measured one, and measureYourself gives the commands for a count with your own sign-in. A name or URL that is not on the board returns isError with a short message.",
+        "Reads the board's latest daily probe of one server in the official MCP registry: status, how a client gets access, the exact Claude token cost of its tool definitions, tool count, latency and the most expensive tools. Instant, no connection to the server. For a server that does not connect or does not start, diagnosis gives the cause and what the user can do, and errorOutput the text of the failure. Use it when the server is in the registry; use search_servers when you do not know its name, and check_server to probe a URL that is not in the registry. A server that needs sign-in has no token count of its own on the board: fromPackage then gives the count of the publisher's own package when the board measured one, and measureYourself gives the commands for a count with your own sign-in. A name or URL that is not on the board returns isError with a short message.",
       annotations: READ_ONLY,
       inputSchema: { nameOrUrl: z.string().describe("The registry name, for example io.github.owner/name, or the server's https URL as the registry lists it. The name is exact; the URL must match the registry entry.") },
       outputSchema: {
@@ -112,7 +131,9 @@ function build(): McpServer {
           .passthrough()
           .optional()
           .describe("For a server that needs sign-in: the tool definitions of the publisher's own package on npm or PyPI, started with placeholder values and no network. The remote server can list other tools than the package, so say where the number is from."),
-        measureYourself: z.string().optional().describe('For a server that needs sign-in and has no token count of its own: the commands that measure it on your machine with your own sign-in')
+        measureYourself: z.string().optional().describe('For a server that needs sign-in and has no token count of its own: the commands that measure it on your machine with your own sign-in'),
+        diagnosis: DIAGNOSIS,
+        errorOutput: z.string().optional().describe('For a server whose status is not ok: the first lines of the failure, from the error of the request or the output of the package at start')
       }
     },
     async ({ nameOrUrl }) => {
@@ -129,7 +150,8 @@ function build(): McpServer {
         shareOf200k: (s.claude_tokens ?? s.tools_tokens) != null ? Number((((s.claude_tokens ?? s.tools_tokens)! / 200_000) * 100).toFixed(2)) : null,
         latencyMs: { initialize: s.init_ms, toolsList: s.tools_ms }, topTools: s.top_tools ? JSON.parse(s.top_tools) : null,
         probedAt: s.probed_at, page: `${SITE}/s/${s.name}`,
-        ...gatedExtras(s)
+        ...gatedExtras(s),
+        ...failure(s)
       };
       return { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], structuredContent: out };
     }
@@ -176,7 +198,7 @@ function build(): McpServer {
     {
       title: 'Probe a server live',
       description:
-        'Connects to an MCP server URL now (initialize and tools/list, 10 s timeout) and reports status, protocol, how a client gets access, tool names and the token cost of the tool definitions: exact in Claude when the counter is available, else an estimate from the schema size. Use it for a URL that is not in the official registry, or to see the state this minute; for a registry server prefer lookup_server, which is instant. Sends no credentials: a server that needs them comes back with status "auth", not an error. A URL that is not https, or a server that does not answer, returns its failure as status and error. The requests are the ones the MCP specification defines for a client (https://modelcontextprotocol.io/specification): the initialize handshake and tools/list over Streamable HTTP or SSE; the tool calls no tool of the server.',
+        'Connects to an MCP server URL now (initialize and tools/list, 10 s timeout) and reports status, protocol, how a client gets access, tool names and the token cost of the tool definitions: exact in Claude when the counter is available, else an estimate from the schema size. Use it for a URL that is not in the official registry, or to see the state this minute; for a registry server prefer lookup_server, which is instant. Sends no credentials: a server that needs them comes back with status "auth", not an error. When the status is not ok, diagnosis gives the cause and what the user can do. A URL that is not https, or a server that does not answer, returns its failure as status and error. The requests are the ones the MCP specification defines for a client (https://modelcontextprotocol.io/specification): the initialize handshake and tools/list over Streamable HTTP or SSE; the tool calls no tool of the server.',
       annotations: READ_ONLY,
       inputSchema: { url: z.string().url().describe('The https URL of the MCP endpoint, Streamable HTTP (…/mcp) or SSE (…/sse)') },
       outputSchema: {
@@ -205,7 +227,8 @@ function build(): McpServer {
         probedAt: z.string().optional().describe('ISO 8601 time of the stored probe, when inRegistry is true'),
         page: z.string().optional().describe("The server's page on the board, when inRegistry is true"),
         latencyMs: z.object({ initialize: z.number().optional(), toolsList: z.number().optional() }).passthrough().optional().describe('Milliseconds to the initialize result and to the tools/list result, for a live probe'),
-        error: z.string().optional().describe('The first line of the failure, when status is not ok')
+        error: z.string().optional().describe('The first line of the failure, when status is not ok'),
+        diagnosis: DIAGNOSIS
       }
     },
     async ({ url }) => {
@@ -220,7 +243,8 @@ function build(): McpServer {
           const stored = {
             url: u.toString(), status: s.status, statusLabel: label(s.status), inRegistry: true, name: s.name,
             toolCount: s.tool_count ?? undefined, claudeTokens: s.claude_tokens ?? undefined, toolsTokens: s.tools_tokens ?? undefined,
-            probedAt: s.probed_at, page: `${SITE}/s/${s.name}`
+            probedAt: s.probed_at, page: `${SITE}/s/${s.name}`,
+            ...failure(s)
           };
           return { content: [{ type: 'text', text: JSON.stringify(stored, null, 2) }], structuredContent: stored };
         }
@@ -234,7 +258,8 @@ function build(): McpServer {
         protocolVersion: result.protocolVersion, serverInfo: result.serverInfo, toolCount: result.toolCount, toolsBytes: bytes,
         claudeTokens: claude?.tokens, claudeTokensClaudeCode: claude?.tokensClaudeCode, claudeModel: claude?.model, claudeError: claude?.error,
         toolsTokensEstimate: Math.round(bytes / BYTES_PER_TOKEN), estimateNote: 'estimated from schema size at the registry median of 4.42 bytes per token; exact o200k: npx mcpcost --url <url>',
-        tools: tools.map((t) => t.name), latencyMs: result.latencyMs, error: result.error
+        tools: tools.map((t) => t.name), latencyMs: result.latencyMs, error: result.error,
+        diagnosis: diagnose({ ...result, transport: result.transport })
       };
       return { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], structuredContent: out };
     }

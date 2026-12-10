@@ -9,8 +9,8 @@
     {
       "name": "mcpcost",
       "source": "./plugins/mcpcost",
-      "description": "What do your MCP servers cost in context tokens? Measure the servers in your configs, look up any server in the MCP registry.",
-      "version": "0.1.0"
+      "description": "Find why an MCP server does not connect, check a server before you add it, and measure what your MCP servers cost in context tokens.",
+      "version": "0.2.0"
     }
   ]
 }

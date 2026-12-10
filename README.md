@@ -67,7 +67,13 @@ In a Claude Code session:
 
 Or from the shell: `claude plugin marketplace add ondraulehla/mcpcost`, then `claude plugin install mcpcost@mcpcost`.
 
-The plugin adds one skill, `/mcpcost:measure`, which runs `npx mcpcost` on your configs and reads the result, and the board's MCP server, so Claude can look up or probe a server before it goes into a config. What the plugin itself costs: one skill description in the context, and four tools that Claude Code defers behind tool search.
+The plugin adds three skills and the board's MCP server. Claude uses a skill when the task fits it; you can also call it by name.
+
+- `/mcpcost:fix-server`: an MCP server does not connect, does not start or shows no tools. Claude reads what the board knows (the server fails for everybody, it needs sign-in, the package stops at start) and says what to change.
+- `/mcpcost:pick-server`: before a server goes into a config. Is it alive, how a client signs in, what its tools cost, and which server does the same job for less.
+- `/mcpcost:measure`: runs `npx mcpcost` on your configs and reads the result.
+
+What the plugin itself costs: three skill descriptions in the context, and five tools that Claude Code defers behind tool search.
 
 ## The board
 
