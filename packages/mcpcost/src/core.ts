@@ -49,6 +49,42 @@ export function emptyResult(url: string, transport: ProbeResult['transport']): P
   return { url, transport, probedAt: new Date().toISOString(), status: 'error', latencyMs: {} };
 }
 
+/**
+ * The answer of a POST that the server sent to a static document.
+ *
+ * A publisher can keep crawlers off its servers and give them a copy of the answers: the POST gets a 302, fetch
+ * follows it with a GET, and the document is one JSON-RPC response with an id of its own. On 2026-12-10 the host
+ * family usefulapi.io did this for 1,961 servers, by User-Agent. The id in its document is 1 and the SDK's first
+ * request has the id 0. The SDK drops a response to a request it did not send, so the probe waited until its
+ * deadline and the board said "timeout" for servers that answer each client in less than a second. That was 71 %
+ * of all timeouts on the board.
+ *
+ * A redirected POST cannot get its own id back from a document, so the id of the request goes into the response.
+ * A notification gets the 202 that the transport expects. Each other response stays as it is: one that is not
+ * redirected, not JSON, not one JSON-RPC response, or that has the id of the request (a 307 keeps the POST).
+ */
+export async function answerOfRedirect(res: Response, init: RequestInit | undefined): Promise<Response | undefined> {
+  if (!res.redirected || !res.ok || (init?.method ?? 'GET').toUpperCase() !== 'POST' || typeof init?.body !== 'string') return undefined;
+  if (!/json/i.test(res.headers.get('content-type') ?? '')) return undefined;
+  let sent: unknown;
+  let doc: unknown;
+  try {
+    sent = JSON.parse(init.body);
+    doc = JSON.parse(await res.clone().text());
+  } catch {
+    return undefined;
+  }
+  const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+  if (!isObject(sent) || !isObject(doc) || doc.jsonrpc !== '2.0' || !('result' in doc || 'error' in doc)) return undefined;
+  if (sent.id === undefined) return new Response(null, { status: 202 });
+  if (doc.id === sent.id) return undefined;
+  const headers = new Headers(res.headers);
+  // The body below is a new one: its length and its encoding are not the ones of the document.
+  headers.delete('content-length');
+  headers.delete('content-encoding');
+  return new Response(JSON.stringify({ ...doc, id: sent.id }), { status: res.status, headers });
+}
+
 /** Connects to a remote MCP server and lists its tools. No token counting. */
 export async function probeRemoteRaw(remote: { url: string; type: RemoteTransport }, options: CoreOptions = {}): Promise<RawProbe> {
   const timeoutMs = options.timeoutMs ?? 15_000;
@@ -78,7 +114,7 @@ export async function probeRemoteRaw(remote: { url: string; type: RemoteTranspor
     headers.set('user-agent', USER_AGENT);
     const res = await baseFetch(input, { ...init, headers, signal });
     first ??= { status: res.status, headers: res.headers, url: String(input instanceof Request ? input.url : input) };
-    return res;
+    return (await answerOfRedirect(res, init)) ?? res;
   };
 
   // Follow redirects across origins too: a server that moved should be measured where it lives.

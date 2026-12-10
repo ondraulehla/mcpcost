@@ -26,6 +26,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=3600, s-maxage=8640
     <li>Send <code>initialize</code> and <code>notifications/initialized</code>. Record the time to the <code>initialize</code> result, the protocol version, the server name and version, the capabilities and the length of the instructions.</li>
     <li>If the server has tools, call <code>tools/list</code>. Follow the pagination. Record the time and the tools.</li>
     <li>Do not open the standalone GET stream. The probe answers 405 to the SDK's GET. The probe needs no messages from the server. Some servers stop <code>tools/list</code> while that stream is open.</li>
+    <li>Follow a redirect. Some publishers send crawlers to a static copy of the server's answers. The probe then reads <code>initialize</code> and the tool list from that copy.</li>
     <li>Close the session.</li>
   </ol>
   <p>Each request has a timeout of 15 seconds. We run one probe at a time against each host.</p>

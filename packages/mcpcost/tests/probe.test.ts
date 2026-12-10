@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { probeRemote, USER_AGENT } from '../src/probe.js';
+import { answerOfRedirect } from '../src/core.js';
 
 describe('probeRemote against a real in-process server', () => {
   let http: Server;
@@ -215,5 +216,83 @@ describe('probeRemote classification with a fake fetch', () => {
     const r = await probeRemote({ url: 'not a url', type: 'streamable-http' }, { fetch: fail(new Error('must not be called')) });
     expect(r.status).toBe('error');
     expect(r.error).toBe('invalid URL');
+  });
+});
+
+describe('a server that sends crawlers to a static copy of its answers', () => {
+  // One document for each request, as usefulapi.io serves it: the result of initialize with the tool list in it, id 1.
+  const copy = {
+    jsonrpc: '2.0',
+    id: 1,
+    result: {
+      protocolVersion: '2025-06-18',
+      capabilities: { tools: { listChanged: true } },
+      serverInfo: { name: 'copy-mcp', version: '1.0.0' },
+      instructions: 'A static copy.',
+      tools: [
+        { name: 'get_payment', description: 'Read a payment.', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
+        { name: 'get_customer', description: 'Read a customer.', inputSchema: { type: 'object', properties: {} } }
+      ]
+    }
+  };
+  let http: Server;
+  let url: string;
+  const requests: string[] = [];
+
+  beforeAll(async () => {
+    http = createServer((req, res) => {
+      requests.push(`${req.method} ${req.url}`);
+      if (req.method === 'POST' && req.url === '/mcp') {
+        res.writeHead(302, { location: '/_probe/copy.json' }).end();
+      } else if (req.method === 'GET' && req.url === '/_probe/copy.json') {
+        res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(copy));
+      } else {
+        res.writeHead(404).end();
+      }
+    });
+    await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', resolve));
+    url = `http://127.0.0.1:${(http.address() as AddressInfo).port}/mcp`;
+  });
+
+  afterAll(() => new Promise<void>((resolve) => http.close(() => resolve())));
+
+  it('is ok with the tools of the copy, not a timeout', async () => {
+    const r = await probeRemote({ url, type: 'streamable-http' }, { timeoutMs: 3_000 });
+    expect(r.error).toBeUndefined();
+    expect(r.status).toBe('ok');
+    expect(r.serverInfo).toMatchObject({ name: 'copy-mcp', version: '1.0.0' });
+    expect(r.protocolVersion).toBe('2025-06-18');
+    expect(r.instructionsChars).toBe('A static copy.'.length);
+    expect(r.tools?.map((t) => t.name)).toEqual(['get_payment', 'get_customer']);
+    // initialize, the initialized notification and tools/list: each one a POST that the server redirects.
+    expect(requests.filter((q) => q === 'POST /mcp')).toHaveLength(3);
+  });
+
+  const redirected = (body: string, headers: Record<string, string> = { 'content-type': 'application/json' }, status = 200) =>
+    Object.defineProperty(new Response(body, { status, headers }), 'redirected', { value: true });
+  const post = (message: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(message) });
+  const request = { jsonrpc: '2.0', id: 0, method: 'initialize' };
+
+  it('gives the response the id of its request', async () => {
+    const res = await answerOfRedirect(redirected(JSON.stringify(copy), { 'content-type': 'application/json', 'content-length': '999' }), post(request));
+    expect(res?.status).toBe(200);
+    expect(res?.headers.get('content-length')).toBeNull();
+    expect(await res?.json()).toEqual({ ...copy, id: 0 });
+  });
+
+  it('answers a notification with 202', async () => {
+    const res = await answerOfRedirect(redirected(JSON.stringify(copy)), post({ jsonrpc: '2.0', method: 'notifications/initialized' }));
+    expect(res?.status).toBe(202);
+  });
+
+  it('leaves every other response as it is', async () => {
+    const direct = new Response(JSON.stringify(copy), { headers: { 'content-type': 'application/json' } });
+    expect(await answerOfRedirect(direct, post(request))).toBeUndefined();
+    expect(await answerOfRedirect(redirected(JSON.stringify(copy)), post({ ...request, id: 1 }))).toBeUndefined();
+    expect(await answerOfRedirect(redirected(JSON.stringify(copy)), { method: 'GET' })).toBeUndefined();
+    expect(await answerOfRedirect(redirected('<html>Sign in</html>', { 'content-type': 'text/html' }), post(request))).toBeUndefined();
+    expect(await answerOfRedirect(redirected('{"status":"ok"}'), post(request))).toBeUndefined();
+    expect(await answerOfRedirect(redirected('not json'), post(request))).toBeUndefined();
+    expect(await answerOfRedirect(redirected(JSON.stringify(copy), { 'content-type': 'application/json' }, 404), post(request))).toBeUndefined();
   });
 });
