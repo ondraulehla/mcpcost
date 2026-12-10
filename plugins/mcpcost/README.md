@@ -26,7 +26,10 @@ Claude uses a skill when your task fits it. You can also call a skill by name.
 
 ## What it sends
 
-The skills call the MCP server with the name or the URL of the server you ask about. `measure` runs `npx mcpcost` on your machine and sends nothing to the board. The privacy policy: https://mcpcost.ulehla.dev/privacy
+- **To the board.** The skills call the MCP server with the name, the URL or the package name of the server you ask about. They send no header, no token and no value of an environment variable. The board keeps a count for the day and nothing about one call.
+- **From `measure`.** It runs `npx mcpcost` on your machine. The command starts the servers of your config the way your client does and connects to their URLs. With `ANTHROPIC_API_KEY` set and the option `--claude`, it sends the tool definitions of your servers to the Anthropic `count_tokens` endpoint for an exact count. It sends nothing to the board.
+
+The privacy policy: https://mcpcost.ulehla.dev/privacy
 
 ## License
 
