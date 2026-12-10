@@ -131,6 +131,12 @@ describe('the tools of the MCP server', () => {
     expect(old.errorOutput).toContain("No module named 'mcp.server.fastmcp'");
     const lookup = ajv.compile(tools.find((t) => t.name === 'lookup_server')!.outputSchema);
     expect(lookup(old), JSON.stringify(lookup.errors)).toBe(true);
+    // A config has the package name, not the registry name: the lookup finds the server by it.
+    for (const asInConfig of ['fast-mcp', 'pypi:fast-mcp', 'fast-mcp==0.3.1', 'Fast-MCP']) {
+      const byPackage = (await rpc('tools/call', { name: 'lookup_server', arguments: { nameOrUrl: asInConfig } })).result?.structuredContent as Record<string, any>;
+      expect(byPackage?.name, asInConfig).toBe('io.github.old/fast');
+    }
+    expect((await rpc('tools/call', { name: 'lookup_server', arguments: { nameOrUrl: 'fast' } })).result?.isError, 'a part of a package name is not the package').toBe(true);
     // The stored record of a URL the board knows: the same diagnosis, with no connection.
     const gone = (await rpc('tools/call', { name: 'check_server', arguments: { url: 'https://away.example/mcp' } })).result?.structuredContent as Record<string, any>;
     expect(gone).toMatchObject({ status: 'dns', inRegistry: true, diagnosis: { cause: expect.stringContaining('does not resolve'), whatToDo: expect.stringContaining('search_servers') } });

@@ -48,7 +48,7 @@
           "properties": {
             "nameOrUrl": {
               "type": "string",
-              "description": "The registry name, for example io.github.owner/name, or the server's https URL as the registry lists it. The name is exact; the URL must match the registry entry."
+              "description": "The registry name, for example io.github.owner/name, or the server's https URL as the registry lists it, or the name of its npm or PyPI package as a config gives it to npx or uvx. The name is exact; the URL must match the registry entry."
             }
           },
           "required": [

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
-import { findByUrl, getServer, latestRun, listServers, SORTS, MAX_NUMBERED_PAGE, decodeCursor, encodeCursor, type ServerRecord, type SortKey } from './db';
+import { findByPackage, findByUrl, getServer, latestRun, listServers, SORTS, MAX_NUMBERED_PAGE, decodeCursor, encodeCursor, type ServerRecord, type SortKey } from './db';
 import { gatedExtras, packageCount } from './gated';
 import { label } from './format';
 import { probeRemoteRaw } from '../../../packages/mcpcost/src/core.ts';
@@ -98,7 +98,7 @@ function build(): McpServer {
       description:
         "Reads the board's latest daily probe of one server in the official MCP registry: status, how a client gets access, the exact Claude token cost of its tool definitions, tool count, latency and the most expensive tools. Instant, no connection to the server. For a server that does not connect or does not start, diagnosis gives the cause and what the user can do, and errorOutput the text of the failure. Use it when the server is in the registry; use search_servers when you do not know its name, and check_server to probe a URL that is not in the registry. A server that needs sign-in has no token count of its own on the board: fromPackage then gives the count of the publisher's own package when the board measured one, and measureYourself gives the commands for a count with your own sign-in. A name or URL that is not on the board returns isError with a short message.",
       annotations: READ_ONLY,
-      inputSchema: { nameOrUrl: z.string().describe("The registry name, for example io.github.owner/name, or the server's https URL as the registry lists it. The name is exact; the URL must match the registry entry.") },
+      inputSchema: { nameOrUrl: z.string().describe("The registry name, for example io.github.owner/name, or the server's https URL as the registry lists it, or the name of its npm or PyPI package as a config gives it to npx or uvx. The name is exact; the URL must match the registry entry.") },
       outputSchema: {
         ...SERVER_ROW,
         url: z.string().describe('The endpoint the board probes'),
@@ -137,9 +137,15 @@ function build(): McpServer {
       }
     },
     async ({ nameOrUrl }) => {
-      const name = /^https?:\/\//.test(nameOrUrl) ? await findByUrl(nameOrUrl) : nameOrUrl;
-      const s = name ? await getServer(name) : null;
-      if (!s) return { content: [{ type: 'text', text: `No registry server matches ${nameOrUrl}. Use check_server to probe a URL live.` }], isError: true };
+      const isUrl = /^https?:\/\//.test(nameOrUrl);
+      const name = isUrl ? await findByUrl(nameOrUrl) : nameOrUrl;
+      let s = name ? await getServer(name) : null;
+      // A config has the package of a local server (the args of npx or uvx), not its registry name.
+      if (!s && !isUrl) {
+        const byPackage = await findByPackage(nameOrUrl);
+        s = byPackage ? await getServer(byPackage) : null;
+      }
+      if (!s) return { content: [{ type: 'text', text: `No registry server matches ${nameOrUrl}. Use search_servers to find it by a word of its name, or check_server to probe a URL live.` }], isError: true };
       const out = {
         name: s.name, title: s.title, url: s.url, host: s.host, status: s.status, statusLabel: label(s.status), httpStatus: s.http_status, authScheme: s.auth_scheme,
         authKind: s.auth_kind, authDocumentation: s.auth_documentation, authMetadata: s.auth_metadata ? JSON.parse(s.auth_metadata) : null,

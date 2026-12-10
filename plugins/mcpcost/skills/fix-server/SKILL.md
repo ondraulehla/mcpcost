@@ -14,7 +14,7 @@ The `mcpcost` MCP server of this plugin reads a public board that calls every se
 
 2. A remote server: call `lookup_server` with the URL, or with the registry name if you know it. If the board does not know the URL, call `check_server` with it: that is a live probe.
 
-3. A local server: the package is in the arguments of `npx` or `uvx`. Call `search_servers` with the package name, then `lookup_server` with the name of the row that fits. The board started the same package.
+3. A local server: the package is in the arguments of `npx` or `uvx`. Call `lookup_server` with the package name. The board started the same package in a container. If the board has no match, call `search_servers` with a word of the name.
 
 4. Read the answer:
    - `diagnosis.cause` and `diagnosis.whatToDo`: why the server gives no tool list and what its user can do. `errorOutput` has the text of the failure.

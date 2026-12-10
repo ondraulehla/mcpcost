@@ -313,6 +313,24 @@ export async function findByUrl(url: string): Promise<string | null> {
   return row?.name ?? null;
 }
 
+/**
+ * The board name of the server that an npm or PyPI package is, for a person who has only the package name from the
+ * args of npx or uvx. The board keeps a package as npm:<name>@<version> or pypi:<name>==<version>. Each range is a
+ * prefix of the url index, so the read touches the rows of that package only. Several registry entries can name one
+ * package: the one probed last answers.
+ */
+export async function findByPackage(pkg: string): Promise<string | null> {
+  const name = pkg.trim().replace(/^(npm|pypi):/i, '').replace(/==.*$/, '').replace(/(.)@[^@/]*$/, '$1');
+  if (!name || name.length > 214 || /[\s'"]/.test(name)) return null;
+  const pypi = `pypi:${name.toLowerCase()}`;
+  const npm = `npm:${name}`;
+  const row = await db()
+    .prepare('SELECT name FROM servers WHERE (url >= ? AND url < ?) OR (url >= ? AND url < ?) OR url IN (?, ?) ORDER BY probed_at DESC LIMIT 1')
+    .bind(`${pypi}==`, `${pypi}=>`, `${npm}@`, `${npm}A`, pypi, npm)
+    .first<{ name: string }>();
+  return row?.name ?? null;
+}
+
 /** A PyPI package server whose daily probe ended with a known start-up error. See src/lib/fixes.ts. */
 export type ErrorServer = Pick<ServerRecord, 'name' | 'title' | 'url' | 'status' | 'tool_count'>;
 
