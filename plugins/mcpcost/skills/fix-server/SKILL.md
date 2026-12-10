@@ -1,6 +1,6 @@
 ---
 name: fix-server
-description: Finds why an MCP server does not connect, does not start or shows no tools, and says what to change. Use when an MCP server fails, shows "failed" in /mcp, times out, asks for sign-in, stops at start, or when the user pastes an error from an MCP server.
+description: "Finds why an MCP server does not connect, does not start or shows no tools, and says what to change. Use when an MCP server fails, shows \"failed\" in /mcp, times out, asks for sign-in, stops at start, or when the user pastes an error from an MCP server."
 when_to_use: 'Example requests: "my MCP server will not connect", "the X MCP server failed", "MCP error -32000: Connection closed", "No module named mcp.server.fastmcp", "the tools of X do not show up", "is the X MCP server down", "why does X not work in Claude".'
 ---
 
@@ -8,9 +8,11 @@ when_to_use: 'Example requests: "my MCP server will not connect", "the X MCP ser
 
 The `mcpcost` MCP server of this plugin reads a public board that calls every server in the official MCP registry once a day and starts its npm and PyPI packages in a container. So it knows if a server fails for everybody or only for this user. Use it before you change the config by trial and error.
 
+Give the board only the URL or the package name of the server. Do not send a header, a token or the value of an environment variable to any tool.
+
 ## Steps
 
-1. Find the server in the config: `.mcp.json`, `~/.claude.json`, or `claude mcp get <name>`. Note its URL (a remote server) or its command and arguments (a local server).
+1. Find the entry of the server: `claude mcp get <name>`, or the config file that the user names (for a project, `.mcp.json`). You need only its URL (a remote server) or its command and arguments (a local server).
 
 2. A remote server: call `lookup_server` with the URL, or with the registry name if you know it. If the board does not know the URL, call `check_server` with it: that is a live probe.
 

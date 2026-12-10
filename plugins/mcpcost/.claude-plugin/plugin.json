@@ -17,5 +17,10 @@
     "tokens",
     "context-window",
     "cost"
-  ]
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://mcpcost.ulehla.dev/connect",
+  "supportUrl": "https://github.com/ondraulehla/mcpcost/issues",
+  "privacyPolicyUrl": "https://mcpcost.ulehla.dev/privacy",
+  "termsOfServiceUrl": "https://mcpcost.ulehla.dev/terms"
 }

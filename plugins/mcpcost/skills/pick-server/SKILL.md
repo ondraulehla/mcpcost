@@ -1,6 +1,6 @@
 ---
 name: pick-server
-description: Checks an MCP server before it goes into a config: if it answers, how a client signs in, and how many context tokens its tools cost. Finds and compares the servers for a job. Use when the user wants to add, install or choose an MCP server, or asks which MCP server to use.
+description: "Checks an MCP server before it goes into a config: if it answers, how a client signs in, and how many context tokens its tools cost. Finds and compares the servers for a job. Use when the user wants to add, install or choose an MCP server, or asks which MCP server to use."
 when_to_use: 'Example requests: "add the X MCP server", "install the X MCP", "claude mcp add ...", "is there an MCP server for Postgres", "which MCP server is best for browser tests", "X or Y MCP server", "find me a lighter MCP server than X".'
 ---
 
