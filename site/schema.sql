@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS servers (
   -- A registry entry that lists several servers: JSON {"members":[{"name","host"}],"servers"}; one of those servers
   -- (registry_status "bundled"): {"entry","servers","listedIn"?}. See probe/bundles.ts and migrations/014-bundle.sql.
   bundle TEXT,
+  -- The command line that starts a package for a user, when the plain one is not enough. See migrations/015-run-line.sql.
+  run_line TEXT,
   -- The version of the registry entry that was probed. See migrations/011-failing-since-version.sql.
   version TEXT,
   probed_at TEXT NOT NULL,

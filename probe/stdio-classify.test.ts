@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { classify, fallbackEnvs, optionalEnvNames, placeholderEnv, runnerPlan, sdkPin, typedValue, withoutNames } from './stdio-classify.js';
+import { classify, fallbackEnvs, optionalEnvNames, placeholderEnv, runLine, runnerPlan, sdkPin, typedValue, withoutNames } from './stdio-classify.js';
 import { stderrSummary } from '../packages/mcpcost/src/stdio.js';
 
 const closed = 'MCP error -32000: Connection closed';
@@ -193,3 +193,50 @@ test('a placeholder that a bundle manifest got for a value of the user can get a
   assert.deepEqual(fallbackEnvs(listed, env, keep), [{ MODX_MCP_SITE_URL: 'https://mcpcost-placeholder.invalid', MODX_MCP_TOKEN: 'mcpcost-placeholder-secret', NODE_ENV: 'production' }]);
 });
 
+
+test('uvx --from with the program as the first package argument: the program is a candidate, not an argument for certain', () => {
+  // io.github.hermes-labs-ai/fidelis-memory 0.2.0 (issue 18): the probe started "fidelis fidelis mcp serve".
+  const fidelis = { identifier: 'fidelis-memory', version: '0.2.0', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named' as const, name: '--from', value: 'fidelis-memory' }], packageArguments: [{ type: 'positional' as const, value: 'fidelis' }, { type: 'positional' as const, value: 'mcp' }, { type: 'positional' as const, value: 'serve' }] };
+  const plan = runnerPlan('pypi', fidelis);
+  assert.equal(plan.candidate, 'fidelis');
+  assert.equal(plan.command, undefined);
+  assert.deepEqual(plan.args, []);
+  // The runtime arguments name the program: no candidate, the package arguments are arguments.
+  assert.equal(runnerPlan('pypi', { identifier: 'selvedge', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '--from', value: 'selvedge' }, { type: 'positional', value: 'selvedge-server' }], packageArguments: [{ type: 'positional', value: 'serve' }] }).candidate, undefined);
+  // No --from: the package is the program, and its first argument is an argument.
+  assert.equal(runnerPlan('pypi', { identifier: 'tool', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '--python', value: '3.12' }], packageArguments: [{ type: 'positional', value: 'serve' }] }).candidate, undefined);
+  assert.equal(runnerPlan('pypi', { identifier: 'tool', runtimeHint: 'uvx', packageArguments: [{ type: 'positional', value: 'serve' }] }).candidate, undefined);
+  // An option or a value of the user is not a program.
+  assert.equal(runnerPlan('pypi', { identifier: 'tool', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '--from', value: 'tool' }], packageArguments: [{ type: 'named', name: '--port', value: '8080' }] }).candidate, undefined);
+  assert.equal(runnerPlan('pypi', { identifier: 'tool', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '--from', value: 'tool' }], packageArguments: [{ type: 'positional', valueHint: 'db_file', isRequired: true }] }).candidate, undefined);
+  // npx -p <package> <program>: the same for npm.
+  assert.equal(runnerPlan('npm', { identifier: '@acme/tools', runtimeHint: 'npx', runtimeArguments: [{ type: 'named', name: '-p', value: '@acme/tools' }], packageArguments: [{ type: 'positional', value: 'acme-mcp' }] }).candidate, 'acme-mcp');
+});
+
+test('the command line for a user has the runner\'s arguments, the version and the program\'s arguments', () => {
+  const fidelis = { identifier: 'fidelis-memory', version: '0.2.0', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named' as const, name: '--from', value: 'fidelis-memory' }], packageArguments: [{ type: 'positional' as const, value: 'fidelis' }, { type: 'positional' as const, value: 'mcp' }, { type: 'positional' as const, value: 'serve' }] };
+  assert.equal(runLine('pypi', fidelis), 'uvx --from fidelis-memory==0.2.0 fidelis mcp serve');
+  // The plain line is enough: the page builds it from the package and its version.
+  assert.equal(runLine('pypi', { identifier: 'plain-mcp', version: '1.0.0', runtimeHint: 'uvx' }), undefined);
+  assert.equal(runLine('npm', { identifier: 'plain-mcp', version: '1.0.0' }), undefined);
+  // The program is in the runtime arguments (issue 16).
+  assert.equal(runLine('pypi', { identifier: 'selvedge', version: '0.4.1', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '--from', value: 'selvedge' }, { type: 'positional', value: 'selvedge-server' }] }), 'uvx --from selvedge==0.4.1 selvedge-server');
+  // Extras and a version of the publisher stay as they are; a word with a shell character is in quotes.
+  assert.equal(runLine('pypi', { identifier: 'gateco', version: '2.0.0', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '--from', value: 'gateco[mcp]' }, { type: 'positional', value: 'gateco-mcp' }] }), "uvx --from 'gateco[mcp]' gateco-mcp");
+  assert.equal(runLine('pypi', { identifier: 'latent-gate', version: '0.3.0', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '--with', value: 'mcp>=1.0,<2' }] }), "uvx --with 'mcp>=1.0,<2' latent-gate@0.3.0");
+  // Only package arguments: the package, then its arguments; a value of the user is <its name>.
+  assert.equal(runLine('npm', { identifier: '@acme/sqlite-mcp', version: '1.2.0', packageArguments: [{ type: 'named', name: '--db', valueHint: 'db_file', isRequired: true }, { type: 'flag', name: '--read-only' }, { type: 'named', name: '--log', description: 'optional' }] }), "npx -y @acme/sqlite-mcp@1.2.0 --db '<db_file>' --read-only");
+  // A required option with no value and no hint is shown alone: many such options are flags.
+  assert.equal(runLine('npm', { identifier: 'minerva-mcp', version: '0.4.2', packageArguments: [{ type: 'named', name: '--stdio', isRequired: true }] }), 'npx -y minerva-mcp@0.4.2 --stdio');
+  // A runner that starts a file or a module (node, bun, python): no line, the page shows the plain one.
+  assert.equal(runLine('npm', { identifier: '@cy/anime-mcp-server', version: '0.2.0', runtimeHint: 'bun', runtimeArguments: [{ type: 'positional', value: 'run' }, { type: 'positional', value: 'start:stdio' }] }), undefined);
+  // --package=<name> in one word names the package too.
+  assert.equal(runLine('npm', { identifier: 'gridstamp', version: '1.2.0', runtimeHint: 'npx', runtimeArguments: [{ type: 'named', name: '-y' }, { type: 'positional', value: '--package=gridstamp' }, { type: 'positional', value: 'gridstamp-mcp' }] }), 'npx -y --package=gridstamp@1.2.0 gridstamp-mcp');
+  // A word before the package, and no option that names the package: a program or an argument, the entry does not say.
+  assert.equal(runLine('npm', { identifier: 'gibil', version: '0.5.1', runtimeHint: 'npx', runtimeArguments: [{ type: 'positional', value: 'mcp' }] }), undefined);
+  // npx with its own flags, and -p with the program in the package arguments.
+  assert.equal(runLine('npm', { identifier: '@acme/tools', version: '3.0.0', runtimeHint: 'npx', runtimeArguments: [{ type: 'named', name: '-y' }, { type: 'named', name: '-p', value: '@acme/tools' }], packageArguments: [{ type: 'positional', value: 'acme-mcp' }] }), 'npx -y -p @acme/tools@3.0.0 acme-mcp');
+  // uvx -p is a Python version, not a package.
+  assert.equal(runLine('pypi', { identifier: 'tool', version: '1.0.0', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '-p', value: '3.12' }] }), 'uvx -p 3.12 tool@1.0.0');
+  assert.equal(runLine('pypi', { identifier: 'contextburn', version: '0.2.1', runtimeHint: 'uvx', packageArguments: [{ type: 'positional', value: 'mcp' }] }), 'uvx contextburn@0.2.1 mcp');
+});

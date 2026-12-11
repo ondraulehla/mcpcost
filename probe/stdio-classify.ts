@@ -111,6 +111,13 @@ export interface RunnerPlan {
   withPackages: string[];
   /** The Python version the entry asks for. */
   python?: string;
+  /**
+   * The first package argument, when the runner's line names the package with --from (uvx) or -p (npx) and no program.
+   * The runner then takes the next word as the program, and that word is with the package arguments:
+   * uvx --from fidelis-memory, then "fidelis mcp serve" (issue 18, reported by its publisher). The probe takes it as
+   * the program only when the package installs a program of that name; otherwise it stays an argument.
+   */
+  candidate?: string;
   /** The arguments of the program: what follows the program in the runner's line. */
   args: string[];
   /** Required runtime arguments that have no value. */
@@ -122,22 +129,35 @@ const WITH_VALUE = new Set(['--from', '--spec', '--with', '--with-editable', '--
 /** A package name without its version and extras, in the form that npm and PyPI compare by. */
 const baseName = (spec: string) => (spec.startsWith('@') ? '@' + spec.slice(1).split(/[@=<>~!\[ ]/)[0] : spec.split(/[@=<>~!\[ ]/)[0]).toLowerCase().replace(/[_.]/g, '-');
 
-export function runnerPlan(kind: 'npm' | 'pypi', pkg: Pick<RegistryPackage, 'identifier' | 'runtimeHint' | 'runtimeArguments'>): RunnerPlan {
-  const plan: RunnerPlan = { withPackages: [], args: [], missing: [] };
-  // The runner's line as words. A named argument with no value is a flag of the runner (-y); a positional one with no
-  // value is a value that the user must give.
+/**
+ * The runtime arguments as the words of the runner's line. A named argument with no value is a flag of the runner
+ * (-y); a positional one with no value is a value that the user must give.
+ */
+function runnerWords(pkg: Pick<RegistryPackage, 'runtimeArguments'>): { words: string[]; missing: string[] } {
   const words: string[] = [];
+  const missing: string[] = [];
   for (const a of pkg.runtimeArguments ?? []) {
     const value = a.value ?? a.default;
     if (a.type === 'positional') {
       if (value != null) words.push(String(value));
-      else if (a.isRequired) plan.missing.push(a.valueHint ?? a.name ?? 'positional');
+      else if (a.isRequired) missing.push(a.valueHint ?? a.name ?? 'positional');
       continue;
     }
     if (a.name) words.push(a.name);
     if (a.type === 'named' && value != null) words.push(String(value));
   }
+  return { words, missing };
+}
+
+/** The options with which a runner's line names the package to install: the next word that is no option is then the program. */
+const NAMES_PACKAGE = new Set(['--from', '--spec', '--package', '-p']);
+
+export function runnerPlan(kind: 'npm' | 'pypi', pkg: Pick<RegistryPackage, 'identifier' | 'runtimeHint' | 'runtimeArguments' | 'packageArguments'>): RunnerPlan {
+  const { words, missing } = runnerWords(pkg);
+  const plan: RunnerPlan = { withPackages: [], args: [], missing };
   const own = baseName(pkg.identifier);
+  /** The line names the package with --from or -p. */
+  let named = false;
   let i = 0;
   // pipx run <command>: "run" is a word of pipx.
   if (pkg.runtimeHint === 'pipx' && words[0] === 'run') i = 1;
@@ -154,7 +174,8 @@ export function runnerPlan(kind: 'npm' | 'pypi', pkg: Pick<RegistryPackage, 'ide
       // -p is a package for npx and a Python version for uvx.
       if (name === '--python' || (name === '-p' && kind === 'pypi')) plan.python = value;
       else if (name === '-m') { plan.module = value; program = true; }
-      else if (name === '--from' || name === '--spec' || name === '--package' || name === '-p') {
+      else if (NAMES_PACKAGE.has(name)) {
+        named = true;
         if (baseName(value) === own) plan.extras ??= /\[([^\]]+)\]/.exec(value)?.[1];
         else plan.withPackages.push(value);
       } else if (name === '--with') {
@@ -178,7 +199,86 @@ export function runnerPlan(kind: 'npm' | 'pypi', pkg: Pick<RegistryPackage, 'ide
     else plan.extras ??= /\[([^\]]+)\]/.exec(w)?.[1];
     program = true;
   }
+  // uvx --from <package> and no program in the runtime arguments: the program is the first package argument.
+  if (named && !program) {
+    const first = pkg.packageArguments?.[0];
+    const value = first?.type === 'positional' ? (first.value ?? first.default) : undefined;
+    if (value != null && /^[\w.@/-]+$/.test(String(value)) && !String(value).startsWith('-')) plan.candidate = String(value);
+  }
   return plan;
+}
+
+/** A word of a command line for a shell: in single quotes when it has a character that the shell reads. */
+const shellWord = (w: string) => (/^[\w@%+=:,./-]+$/.test(w) ? w : `'${w.replace(/'/g, `'\\''`)}'`);
+
+/**
+ * The command line with which a user starts the package, when the plain one (npx -y <package>, uvx <package>) is not
+ * enough: the entry has arguments for the runner or for the program. The page of the server shows it under "Run it".
+ * Before issue 18 the page built the line from the package and its version alone, so for uvx --from fidelis-memory
+ * with "fidelis mcp serve" it gave a command that asks for an executable name.
+ *
+ * The package gets its version, in the runner's line where the line names it and after the runner's words where it
+ * does not. An argument that the user must give is <its name>. Undefined when the entry has no such arguments.
+ */
+export function runLine(kind: 'npm' | 'pypi', pkg: Pick<RegistryPackage, 'identifier' | 'version' | 'runtimeHint' | 'runtimeArguments' | 'packageArguments'>): string | undefined {
+  const { words } = runnerWords(pkg);
+  const program: string[] = [];
+  for (const a of pkg.packageArguments ?? []) {
+    const value = a.value ?? a.default;
+    if (a.type === 'flag') { if (a.name) program.push(a.name); continue; }
+    if (a.type === 'named') {
+      if (!a.name || (value == null && !a.isRequired)) continue;
+      // A required option with no value: its hint when the entry has one, else the option alone (many are flags).
+      program.push(a.name, ...(value != null ? [String(value)] : a.valueHint ? [`<${a.valueHint}>`] : []));
+      continue;
+    }
+    if (value != null) program.push(String(value));
+    else if (a.isRequired) program.push(`<${a.valueHint ?? a.name ?? 'value'}>`);
+  }
+  if (!words.length && !program.length) return undefined;
+  const own = baseName(pkg.identifier);
+  /** The word is the entry's own package with no version and no extras: only then does it get the version. */
+  const bare = (w: string) => w.toLowerCase().replace(/[_.]/g, '-') === own;
+  // uvx <package>@<version> for the program, and <package>==<version> after --from, as uv reads them.
+  const asProgram = pkg.version ? `${pkg.identifier}@${pkg.version}` : pkg.identifier;
+  const asSource = pkg.version ? `${pkg.identifier}${kind === 'npm' ? '@' : '=='}${pkg.version}` : pkg.identifier;
+  const runner = pkg.runtimeHint ?? (kind === 'npm' ? 'npx' : 'uvx');
+  // Only the runners whose line this reads with confidence. node, bun, python and uv start a file or a module that
+  // the entry does not have as a package, and their lines came out wrong on real entries.
+  if (!['npx', 'uvx', 'bunx'].includes(runner)) return undefined;
+  const line: string[] = [runner];
+  /** The line names the package, and a word of it is a program that is not the package. */
+  let has = false;
+  let other = false;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if (w.startsWith('-')) {
+      const eq = w.indexOf('=');
+      const name = eq > 0 ? w.slice(0, eq) : w;
+      // -p is a package for npx and a Python version for uvx.
+      const isPackage = NAMES_PACKAGE.has(name) && !(name === '-p' && kind === 'pypi');
+      const source = (value: string) => {
+        if (isPackage && baseName(value) === own) has = true;
+        return isPackage && bare(value) ? asSource : value;
+      };
+      if (eq > 0) line.push(`${name}=${source(w.slice(eq + 1))}`);
+      else {
+        line.push(w);
+        if (WITH_VALUE.has(name) && words[i + 1] != null) line.push(source(words[++i]));
+      }
+      continue;
+    }
+    if (baseName(w) === own) has = true;
+    else if (!has && !/^(x|run|python3?)$/.test(w)) other = true;
+    line.push(bare(w) ? asProgram : w);
+  }
+  // A program before the package, with no --from or -p that names the package (npx mcp <package>): the entry does not
+  // say if that word is a program or an argument. The page then shows the plain line, as before.
+  if (!has && other) return undefined;
+  // npx asks before an install; -y answers for a line that a person copies.
+  if (runner === 'npx' && !line.includes('-y') && !line.includes('--yes')) line.splice(1, 0, '-y');
+  if (!has) line.push(asProgram);
+  return [...line, ...program].map(shellWord).join(' ');
 }
 
 export type StdioStatus = ProbeResult['status'] | 'install_failed' | 'no_bin' | 'needs_env' | 'needs_args' | 'needs_network' | 'needs_old_sdk' | 'crashed';

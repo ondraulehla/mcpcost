@@ -16,7 +16,7 @@ import { LATEST_PROTOCOL_VERSION } from '@modelcontextprotocol/sdk/types.js';
 import { downChange, failingSinceOf, NOT_AN_ENTRY } from './rows.js';
 import { LISTED_META, type Listing } from './sources.js';
 import { BUNDLE_META, type Bundle } from './bundles.js';
-import { FASTMCP_MOVED } from './stdio-classify.js';
+import { FASTMCP_MOVED, runLine } from './stdio-classify.js';
 import type { ProbeResult, RegistryEntry } from '../packages/mcpcost/src/index.js';
 
 const PACKAGE_HOST: Record<string, string> = { npm: 'npmjs.com', pypi: 'pypi.org', nuget: 'nuget.org', cargo: 'crates.io' };
@@ -94,6 +94,12 @@ export interface ServerRow {
   listedIn?: Listing[];
   /** An entry that lists several servers: its others. One of those servers (registryStatus "bundled"): its entry. */
   bundle?: Bundle;
+  /**
+   * For an npm or PyPI package whose entry has arguments for the runner or for the program: the command line that
+   * starts it for a user (runLine in stdio-classify.ts). The page shows it under "Run it". Not set when the plain
+   * line (npx -y <package>, uvx <package>) is right.
+   */
+  runLine?: string;
   /** The version of the registry entry that was probed (the latest one). */
   version?: string;
   probedAt: string;
@@ -258,6 +264,15 @@ const rows: ServerRow[] = [...run.rows, ...stdioRows].map((r) => {
 });
 
 rows.push(...carried);
+// The command line of a package for a user comes from today's registry entry, for a row probed today and for a carried
+// one, so a page does not wait a week for it.
+for (const r of rows) {
+  if (r.transport !== 'stdio') continue;
+  const pkg = (registry.get(r.name)?.packages ?? []).find((p) => (p.registryType === 'npm' || p.registryType === 'pypi') && packageUrl(p.registryType, p.identifier, p.version) === r.url);
+  const line = pkg ? runLine(pkg.registryType as 'npm' | 'pypi', pkg) : undefined;
+  if (line) r.runLine = line.slice(0, 400);
+  else delete r.runLine;
+}
 // One row per entry: the evidence check refuses a file with an entry twice, and D1 would keep only one of them.
 {
   const seen = new Set<string>();

@@ -18,6 +18,8 @@ export interface ServerRecord {
   listed_in?: string | null;
   /** A registry entry that lists several servers, or one of them (registry_status "bundled"): JSON. See bundleOf. */
   bundle?: string | null;
+  /** The command line that starts a package for a user, when the plain one is not enough. Null before migration 015. */
+  run_line?: string | null;
   /** The version of the registry entry that was probed. Null before migration 011 ran a probe. */
   version: string | null;
   probed_at: string;

@@ -69,8 +69,15 @@ const pinnedExact = pinned && server.claude_tokens != null;
 const fastmcpMoved = /No module named '?mcp\.server\.fastmcp/.test(server.error ?? '');
 /** A start-up error of mcp 2.x that has a page of its own under /errors (src/lib/fixes.ts). */
 const fix = server.url.startsWith('pypi:') ? fixFor(server.error) : undefined;
-/** How a user starts a package: npx, uvx (with the pin it needs), or docker for an OCI image. An MCPB bundle is a file to open in a client. */
-const runIt = server.url.startsWith('npm:')
+/**
+ * How a user starts a package: npx, uvx (with the pin it needs), or docker for an OCI image. An MCPB bundle is a file
+ * to open in a client. An entry with arguments for the runner or for the program has its whole line in run_line
+ * (issue 18): the package and its version alone gave a command that does not start such a server.
+ */
+const withPin = (line: string) => (server.status === 'needs_old_sdk' && line.startsWith('uvx ') && !line.includes('mcp<2') ? `uvx --with 'mcp<2' ${line.slice(4)}` : line);
+const runIt = server.run_line
+  ? withPin(server.run_line)
+  : server.url.startsWith('npm:')
   ? `npx -y ${server.url.slice(4)}`
   : server.url.startsWith('pypi:')
     ? `uvx ${server.status === 'needs_old_sdk' ? "--with 'mcp<2' " : ''}${server.url.slice(5).replace('==', '@')}`

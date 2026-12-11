@@ -184,7 +184,7 @@ async function dockerRun(extra: string[], ms: number, what: string, opts: { maxB
  * Installs the package into the work directory with the network on. Returns the command that starts it. A pin such as
  * mcp<2 goes into the PyPI install as --with, the same as uvx --with 'mcp<2' for a user.
  */
-async function install(t: Target, dir: string, pins: string[] = [], plan: RunnerPlan = { withPackages: [], args: [], missing: [] }): Promise<{ command: string[] } | { status: StdioStatus; error: string }> {
+async function install(t: Target, dir: string, pins: string[] = [], plan: RunnerPlan = { withPackages: [], args: [], missing: [] }): Promise<{ command: string[]; skip?: number } | { status: StdioStatus; error: string }> {
   const kind = t.pkg.registryType as Kind;
   const id = t.pkg.identifier;
   if (kind === 'npm') {
@@ -202,6 +202,10 @@ async function install(t: Target, dir: string, pins: string[] = [], plan: Runner
     // A word that is no program is an argument that the publisher put with the runtime arguments.
     if (plan.command && bins[plan.command]) return { command: ['node', `/work/node_modules/${id}/${bins[plan.command]}`, ...plan.args] };
     if (plan.command && existsSync(join(dir, 'node_modules', '.bin', plan.command))) return { command: [`/work/node_modules/.bin/${plan.command}`, ...plan.args] };
+    // npx -p <package> with the program as the first package argument: that word is the program when it is one, and
+    // the caller then leaves it out of the arguments (skip).
+    if (!plan.command && plan.candidate && bins[plan.candidate]) return { command: ['node', `/work/node_modules/${id}/${bins[plan.candidate]}`, ...plan.args], skip: 1 };
+    if (!plan.command && plan.candidate && existsSync(join(dir, 'node_modules', '.bin', plan.candidate))) return { command: [`/work/node_modules/.bin/${plan.candidate}`, ...plan.args], skip: 1 };
     const rest = plan.command ? [plan.command, ...plan.args] : plan.args;
     const binName = Object.keys(bins).find((b) => b === id.split('/').pop()) ?? Object.keys(bins)[0];
     if (!binName) return { status: 'no_bin', error: 'package declares no bin' };
@@ -240,6 +244,11 @@ async function install(t: Target, dir: string, pins: string[] = [], plan: Runner
   // of the package is an argument that the publisher put with the runtime arguments.
   const namedBin = plan.command ? bins.find((b) => norm(b) === norm(plan.command!)) : undefined;
   if (namedBin) return { command: [`/work/bin/${namedBin}`, ...plan.args] };
+  // uvx --from <package> with the program as the first package argument (uvx --from fidelis-memory, then
+  // "fidelis mcp serve"): that word is the program when the package installs a script of that name, and the caller
+  // then leaves it out of the arguments (skip). Before issue 18 the probe started "fidelis fidelis mcp serve".
+  const candidateBin = !plan.command && plan.candidate ? bins.find((b) => norm(b) === norm(plan.candidate!)) : undefined;
+  if (candidateBin) return { command: [`/work/bin/${candidateBin}`, ...plan.args], skip: 1 };
   const rest = plan.command ? [plan.command, ...plan.args] : plan.args;
   const want = norm(id);
   const binName = bins.find((b) => norm(b) === want) ?? bins.find((b) => want.includes(norm(b))) ?? bins[0];
@@ -389,13 +398,15 @@ async function probeOne(t: Target): Promise<Row> {
     // npm and PyPI: the runtime arguments are the runner's, and say which program to start; the package arguments are the program's.
     const plan = row.kind === 'npm' || row.kind === 'pypi' ? runnerPlan(row.kind, t.pkg) : undefined;
     const own = row.kind === 'mcpb' ? { args: [] as string[], missing: [] as string[] } : buildArgs({ ...t.pkg, runtimeArguments: [] });
-    const cliArgs = own.args;
     const missing = [...(plan?.missing ?? []), ...own.missing];
     if (missing.length) { row.status = 'needs_args'; row.error = `requires ${missing.join(', ')}`; return row; }
     const t0 = Date.now();
     const installed = row.kind === 'mcpb' ? await installMcpb(t, dir) : await install(t, dir, [], plan);
     if ('status' in installed) { row.status = installed.status; row.error = installed.error; return row; }
     row.installMs = Date.now() - t0;
+    // The first package argument is the program when install says so: it is in the command already.
+    const skip = 'skip' in installed && installed.skip && own.args[0] === plan?.candidate ? installed.skip : 0;
+    const cliArgs = own.args.slice(skip);
     const command = [...installed.command, ...cliArgs];
     row.command = command;
     const bundleEnv: Record<string, string> = 'env' in installed ? (installed as { env: Record<string, string> }).env : {};
