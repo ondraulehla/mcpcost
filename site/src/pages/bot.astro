@@ -38,6 +38,7 @@ const jsonld = {
       <li>The probe put a placeholder into a variable that the entry does not require. A server that checks the value stopped. Fixed on 26 November 2026, for about 1,500 servers.</li>
       <li>The probe gave the arguments of <span class="mono">uvx</span> and <span class="mono">npx</span> to the server program. Fixed on 8 December 2026, for about 550 entries (<a href="https://github.com/ondraulehla/mcpcost/issues/16" rel="noopener">issue 16</a>).</li>
       <li>A bundle (MCPB) got plain text where its server checks for a URL. Fixed on 8 December 2026 (<a href="https://github.com/ondraulehla/mcpcost/issues/17" rel="noopener">issue 17</a>).</li>
+      <li>The probe started the program two times in one line when an entry names the package with <span class="mono">uvx --from</span> and has the program with the package arguments. Fixed on 11 December 2026, for about 100 entries (<a href="https://github.com/ondraulehla/mcpcost/issues/18" rel="noopener">issue 18</a>).</li>
     </ul>
     <p><a class="report" href={reportUrl()} rel="noopener">Report a wrong result</a></p>
     <p class="muted small">The link opens a new issue on GitHub with the lines to fill in: the registry name, what is wrong, and how a client starts or reaches the server. The page of each server has the same link with the name of the server in it. What each result means: <a href="/methodology">the method</a>.</p>
