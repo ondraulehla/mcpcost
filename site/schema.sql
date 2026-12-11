@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS servers (
   bundle TEXT,
   -- The command line that starts a package for a user, when the plain one is not enough. See migrations/015-run-line.sql.
   run_line TEXT,
+  -- GitHub stars of the repository that the entry names. See migrations/016-stars.sql.
+  stars INTEGER,
   -- The version of the registry entry that was probed. See migrations/011-failing-since-version.sql.
   version TEXT,
   probed_at TEXT NOT NULL,

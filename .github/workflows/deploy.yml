@@ -102,6 +102,7 @@ jobs:
           if [ "$(has listed_in)" = "0" ]; then npx wrangler d1 execute mcp-pulse --remote --file=migrations/013-listed-in.sql; echo "migration 013 applied"; fi
           if [ "$(has bundle)" = "0" ]; then npx wrangler d1 execute mcp-pulse --remote --file=migrations/014-bundle.sql; echo "migration 014 applied"; fi
           if [ "$(has run_line)" = "0" ]; then npx wrangler d1 execute mcp-pulse --remote --file=migrations/015-run-line.sql; echo "migration 015 applied"; fi
+          if [ "$(has stars)" = "0" ]; then npx wrangler d1 execute mcp-pulse --remote --file=migrations/016-stars.sql; echo "migration 016 applied"; fi
           idx=$(npx wrangler d1 execute mcp-pulse --remote --json --command "SELECT count(*) AS n FROM sqlite_master WHERE type='index' AND name='servers_init_name'" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s)[0].results[0].n))')
           if [ "$idx" != "0" ]; then npx wrangler d1 execute mcp-pulse --remote --file=migrations/006-fewer-indexes.sql; echo "migration 006 applied"; fi
       - name: Deploy

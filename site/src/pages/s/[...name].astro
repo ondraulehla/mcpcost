@@ -354,7 +354,7 @@ const jsonld = {
         </dd>
       </>
     )}
-    {server.repo && <><dt>Repository</dt><dd><a href={server.repo} rel="noopener" class="break">{server.repo}</a></dd></>}
+    {server.repo && <><dt>Repository</dt><dd><a href={server.repo} rel="noopener" class="break">{server.repo}</a>{server.stars != null && <span class="muted"> · {num(server.stars)} {server.stars === 1 ? 'star' : 'stars'} on GitHub</span>}</dd></>}
     {server.website && <><dt>Website</dt><dd><a href={server.website} rel="noopener" class="break">{server.website}</a></dd></>}
     {bundled
       ? <><dt>Registry</dt><dd>One of the {bundled.servers} servers of the registry entry <a href={`/s/${bundled.entry}`}>{bundled.entry}</a>, which lists them under one name. The board measures each of them on its own.{listings.length > 0 && <> Also listed on its own in {listings.map((l, i) => <>{i ? ' and ' : ''}<a href={l.url} rel="noopener">{l.name}</a></>)}.</>}</dd></>

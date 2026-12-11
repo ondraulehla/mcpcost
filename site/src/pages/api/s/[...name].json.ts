@@ -42,6 +42,8 @@ export const GET: APIRoute = async ({ params, site }) => {
       capabilities: server.capabilities ? JSON.parse(server.capabilities) : null,
       latencyMs: { initialize: server.init_ms, toolsList: server.tools_ms },
       toolCount: server.tool_count,
+      // GitHub stars of the repository that the entry names; null when it names none or the count is not read yet.
+      stars: server.stars ?? null,
       claudeTokens: server.claude_tokens,
       claudeTokensClaudeCode: server.claude_tokens_cc,
       claudeModel: server.claude_model,

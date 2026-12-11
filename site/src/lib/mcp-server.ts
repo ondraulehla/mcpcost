@@ -29,6 +29,7 @@ const SERVER_ROW = {
   claudeTokens: nullableInt('Exact count from the Anthropic count_tokens endpoint, names as published'),
   toolsTokens: nullableInt('o200k_base estimate over the compact JSON of the tool definitions; the exact count is about 1.9 times this at the median'),
   protocolVersion: nullableStr('The MCP protocol version the server negotiated'),
+  stars: nullableInt('GitHub stars of the repository that the registry entry names: a sign of how many people use the server. Several servers of one repository have the same count. Null when the entry names no GitHub repository or the count is not read yet').optional(),
   page: z.string().describe("The server's page on the board")
 };
 
@@ -142,7 +143,7 @@ function build(): McpServer {
       const out = {
         name: s.name, title: s.title, url: s.url, host: s.host, status: s.status, statusLabel: label(s.status), httpStatus: s.http_status, authScheme: s.auth_scheme,
         authKind: s.auth_kind, authDocumentation: s.auth_documentation, authMetadata: s.auth_metadata ? JSON.parse(s.auth_metadata) : null,
-        protocolVersion: s.protocol_version, toolCount: s.tool_count,
+        protocolVersion: s.protocol_version, toolCount: s.tool_count, stars: s.stars ?? null,
         claudeTokens: s.claude_tokens, claudeTokensClaudeCode: s.claude_tokens_cc, claudeModel: s.claude_model, claudeError: s.claude_error,
         failingSince: s.failing_since, down: s.down_since != null,
         toolsTokens: s.tools_tokens, toolsTokensNote: 'o200k_base estimate; claudeTokens is exact',
@@ -161,12 +162,12 @@ function build(): McpServer {
     {
       title: 'Search the registry board',
       description:
-        'Finds servers on the board by words in their name, title, description or host, with optional filters, sorted by exact Claude token cost (highest first) by default. A word matches as a prefix, so one search for postgres also finds postgresql: do not send a second search for a longer form of the same word. With no query and no filter it ranks the whole board, so page 1 is the most expensive servers in the registry and sort=claude-asc the cheapest. A cheapest-first sort leaves out the servers that list no tools. A row of a server that needs sign-in has no count of its own; fromPackage then gives the count of the package of its publisher when the board has one. Use it to discover servers or to rank them by cost; use lookup_server once you have a name, compare_servers for a few side by side, registry_summary for the totals. Returns up to 20 servers per page with name, host, status, tool count and tokens. Page numbers go to 20; after that pass the `next` value of the previous answer as `cursor`. Sorting by the estimate, latency, protocol or registry date needs a query or a small status; on a bigger list the answer keeps the token order and says so in `sort`.',
+        'Finds servers on the board by words in their name, title, description or host, with optional filters, sorted by exact Claude token cost (highest first) by default. A word matches as a prefix, so one search for postgres also finds postgresql: do not send a second search for a longer form of the same word. With no query and no filter it ranks the whole board, so page 1 is the most expensive servers in the registry and sort=claude-asc the cheapest. A cheapest-first sort leaves out the servers that list no tools. A row of a server that needs sign-in has no count of its own; fromPackage then gives the count of the package of its publisher when the board has one. Use it to discover servers or to rank them by cost; use lookup_server once you have a name, compare_servers for a few side by side, registry_summary for the totals. Returns up to 20 servers per page with name, host, status, tool count, tokens and stars. The cheapest server for a job is often one that few people use: to find the servers that people use, search with sort=stars, and weigh the stars with the cost before you name a server. Page numbers go to 20; after that pass the `next` value of the previous answer as `cursor`. Sorting by the estimate, latency, protocol, registry date or stars needs a query or a small status; on a bigger list the answer keeps the token order and says so in `sort`.',
       annotations: READ_ONLY,
       inputSchema: {
         query: z.string().optional().describe('Words to match, three or more characters each, as prefixes: "git copilot" finds the GitHub Copilot servers. Omit for the whole list.'),
         status: z.enum(['ok', 'auth', 'payment', 'newer_protocol', 'down', 'noanswer']).optional().describe('ok = answers and lists tools; auth = needs credentials; payment = 402; newer_protocol = a protocol newer than the SDK; down = no valid answer for two days or more; noanswer = no valid answer for less than two days. Omit for all.'),
-        sort: z.enum(Object.keys(SORTS) as [SortKey, ...SortKey[]]).optional().describe('claude = exact Claude tokens, highest first (default); claude-asc = lowest first, servers with no tools left out; tokens = the o200k_base estimate; tools = tool count; latency = initialize time; name; updated = registry date'),
+        sort: z.enum(Object.keys(SORTS) as [SortKey, ...SortKey[]]).optional().describe('claude = exact Claude tokens, highest first (default); claude-asc = lowest first, servers with no tools left out; tokens = the o200k_base estimate; tools = tool count; latency = initialize time; name; updated = registry date; stars = GitHub stars of the repository, most first, with a query only'),
         page: z.number().int().min(1).max(MAX_NUMBERED_PAGE).optional().describe(`Page number, 1 to ${MAX_NUMBERED_PAGE}, twenty servers each; default 1. Not with cursor.`),
         cursor: z.string().optional().describe('The `next` value of a previous answer, to continue from there; replaces page')
       },
@@ -184,9 +185,9 @@ function build(): McpServer {
       // 2026-12-02). It is not a cheap server, it is one with nothing to count, so the band from 1 token leaves it out.
       const cheapestFirst = sort === 'claude-asc' || sort === 'tokens-asc';
       const { rows, sort: used, hasNext, nextCursor } = await listServers({ q: query, status, sort: sort ?? 'claude', page: page ?? 1, perPage: 20, cursor: decodeCursor(cursor), tokens: cheapestFirst ? '1-' : undefined });
-      const out = { page: cursor ? undefined : (page ?? 1), sort: used, hasNext, next: hasNext && nextCursor ? encodeCursor(nextCursor) : null, ...(cheapestFirst ? { note: 'Servers that list no tools are left out of a cheapest-first list.' } : {}), servers: rows.map((r) => {
+      const out = { page: cursor ? undefined : (page ?? 1), sort: used, hasNext, next: hasNext && nextCursor ? encodeCursor(nextCursor) : null, ...(cheapestFirst ? { note: 'Servers that list no tools are left out of a cheapest-first list.' } : used === 'stars' ? { note: 'A list by stars has only the servers whose entry names a GitHub repository with a count on the board. The servers of one repository have the same count.' } : {}), servers: rows.map((r) => {
         const fromPackage = packageCount(r);
-        return { name: r.name, title: r.title, host: r.host, status: r.status, toolCount: r.tool_count, claudeTokens: r.claude_tokens, toolsTokens: r.tools_tokens, protocolVersion: r.protocol_version, page: `${SITE}/s/${r.name}`, ...(fromPackage ? { fromPackage } : {}) };
+        return { name: r.name, title: r.title, host: r.host, status: r.status, toolCount: r.tool_count, claudeTokens: r.claude_tokens, toolsTokens: r.tools_tokens, protocolVersion: r.protocol_version, stars: r.stars ?? null, page: `${SITE}/s/${r.name}`, ...(fromPackage ? { fromPackage } : {}) };
       }) };
       return { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], structuredContent: out };
     }

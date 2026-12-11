@@ -17,6 +17,7 @@ import { downChange, failingSinceOf, NOT_AN_ENTRY } from './rows.js';
 import { LISTED_META, type Listing } from './sources.js';
 import { BUNDLE_META, type Bundle } from './bundles.js';
 import { FASTMCP_MOVED, runLine } from './stdio-classify.js';
+import { firstCounts, repoKey, type StarsCache } from './stars.js';
 import type { ProbeResult, RegistryEntry } from '../packages/mcpcost/src/index.js';
 
 const PACKAGE_HOST: Record<string, string> = { npm: 'npmjs.com', pypi: 'pypi.org', nuget: 'nuget.org', cargo: 'crates.io' };
@@ -43,6 +44,10 @@ const { values: args } = parseArgs({
     previous: { type: 'string' },
     /** A stdio run file from probe/stdio-run.ts: package servers probed in containers. */
     stdio: { type: 'string' },
+    /** The GitHub stars of the repositories that entries name, from probe/fetch-stars.ts. */
+    stars: { type: 'string' },
+    /** At most this many rows get their first count of stars in one run (firstCounts in stars.ts). */
+    'stars-new-max': { type: 'string', default: '15000' },
     /** A dump of the board (name, status, failing_since) from D1: where failing_since comes from before servers.json has it. */
     'd1-status': { type: 'string' },
     /** Import even when far fewer servers answered than last time. */
@@ -100,6 +105,8 @@ export interface ServerRow {
    * line (npx -y <package>, uvx <package>) is right.
    */
   runLine?: string;
+  /** GitHub stars of the repository that the entry names, from probe/fetch-stars.ts. Not set when the entry names none, GitHub has none, or the count is not read yet. */
+  stars?: number;
   /** The version of the registry entry that was probed (the latest one). */
   version?: string;
   probedAt: string;
@@ -273,6 +280,30 @@ for (const r of rows) {
   if (line) r.runLine = line.slice(0, 400);
   else delete r.runLine;
 }
+// The stars of the repository, for each row that names one: the count that the cache has today. Where the cache has
+// no count for the repository (not read yet, or a run with no cache file), the row keeps the count of the run before:
+// a lost cache must not take 40 000 counts off the board.
+const starsCache: StarsCache = args.stars && existsSync(args.stars) ? JSON.parse(await readFile(args.stars, 'utf8')) : {};
+const starsBefore = new Map(previousForCarry.map((r) => [r.name, r.stars]));
+const starsWanted = new Map<string, number>();
+for (const r of rows) {
+  const key = repoKey(r.repo);
+  const have = key ? starsCache[key] : undefined;
+  const stars = !key ? undefined : have ? (have.stars ?? undefined) : starsBefore.get(r.name);
+  if (stars != null) starsWanted.set(r.name, stars);
+}
+// A first count is a write for each row: the ones with the most stars first, the rest in the next runs.
+const starsFirst = firstCounts([...starsWanted].filter(([name]) => starsBefore.get(name) == null).map(([name, stars]) => ({ name, stars })), Number(args['stars-new-max']));
+let starsHeld = 0;
+for (const r of rows) {
+  const stars = starsWanted.get(r.name);
+  if (stars != null && (starsBefore.get(r.name) != null || starsFirst.has(r.name))) r.stars = stars;
+  else {
+    delete r.stars;
+    if (stars != null) starsHeld++;
+  }
+}
+if (starsWanted.size) console.error(`stars: ${starsWanted.size} rows have a count, ${starsFirst.size} get it for the first time in this run, ${starsHeld} wait for a later run`);
 // One row per entry: the evidence check refuses a file with an entry twice, and D1 would keep only one of them.
 {
   const seen = new Set<string>();

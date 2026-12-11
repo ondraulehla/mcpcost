@@ -20,6 +20,8 @@ export interface ServerRecord {
   bundle?: string | null;
   /** The command line that starts a package for a user, when the plain one is not enough. Null before migration 015. */
   run_line?: string | null;
+  /** GitHub stars of the repository that the entry names. Null before migration 016, and when the count is not known. */
+  stars?: number | null;
   /** The version of the registry entry that was probed. Null before migration 011 ran a probe. */
   version: string | null;
   probed_at: string;
@@ -541,7 +543,9 @@ export const SORTS = {
   'protocol-desc': sortSpec('protocol_version', 'DESC', 'DESC', 'protocol_version IS NOT NULL', 'protocol: newest'),
   host: sortSpec('host', 'ASC', 'ASC', '', 'host A to Z'),
   'host-desc': sortSpec('host', 'DESC', 'DESC', '', 'host Z to A'),
-  updated: sortSpec('registry_updated_at', 'DESC', 'ASC', '', 'updated: newest first')
+  updated: sortSpec('registry_updated_at', 'DESC', 'ASC', '', 'updated: newest first'),
+  // The stars of the repository: a sign of use, for a search ("postgres") whose cheapest rows are servers that few people use.
+  stars: sortSpec('stars', 'DESC', 'ASC', 'stars IS NOT NULL', 'stars: most')
 } as const satisfies Record<string, SortSpec>;
 export type SortKey = keyof typeof SORTS;
 export const DEFAULT_SORT: SortKey = 'claude';
@@ -651,11 +655,11 @@ export interface ListQuery {
 }
 
 export const LIST_COLUMNS =
-  `name, title, host, transport, status, failing_since, down_since, probed_at, http_status, auth_scheme, protocol_version, init_ms, tool_count, tools_tokens, claude_tokens, claude_tokens_cc, toolset_siblings, registry_updated_at, derived_package, derived_status, derived_tools_tokens, derived_claude_tokens, ${SHOWN_TOKENS} AS shown_tokens`;
+  `name, title, host, transport, status, failing_since, down_since, probed_at, http_status, auth_scheme, protocol_version, init_ms, tool_count, tools_tokens, claude_tokens, claude_tokens_cc, toolset_siblings, registry_updated_at, derived_package, derived_status, derived_tools_tokens, derived_claude_tokens, stars, ${SHOWN_TOKENS} AS shown_tokens`;
 export type ListRow = Pick<
   ServerRecord,
   | 'name' | 'title' | 'host' | 'transport' | 'status' | 'failing_since' | 'down_since' | 'probed_at' | 'http_status' | 'auth_scheme' | 'protocol_version'
-  | 'init_ms' | 'tool_count' | 'tools_tokens' | 'claude_tokens' | 'claude_tokens_cc' | 'toolset_siblings' | 'registry_updated_at' | 'derived_package' | 'derived_status' | 'derived_tools_tokens' | 'derived_claude_tokens'
+  | 'init_ms' | 'tool_count' | 'tools_tokens' | 'claude_tokens' | 'claude_tokens_cc' | 'toolset_siblings' | 'registry_updated_at' | 'derived_package' | 'derived_status' | 'derived_tools_tokens' | 'derived_claude_tokens' | 'stars'
 > & { shown_tokens: number | null };
 
 export interface ListResult {
@@ -894,7 +898,7 @@ export interface SortPlan {
  * that start with the status, so a list of several statuses reads a page from each and merges them; the
  * host index holds every row, so a list of a tenth of the servers or more walks it and tests the status; the tool count is empty for every
  * server that did not answer, so its index serves only the alive list and the list of every server. The
- * other sorts (the estimate, the init time, the protocol, the registry date) have no index: on a big list
+ * other sorts (the estimate, the init time, the protocol, the registry date, the stars) have no index: on a big list
  * the list keeps the Tokens order and the page says why.
  */
 export function sortPlan(query: Pick<ListQuery, 'q' | 'host' | 'status' | 'sort'>, run: Pick<RunSummary, 'byStatus' | 'probed'> | null): SortPlan {

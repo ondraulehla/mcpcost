@@ -148,6 +148,34 @@ describe('the tools of the MCP server', () => {
     expect(alpha.errorOutput).toBeUndefined();
   });
 
+  it('give the stars of the repository, and sort a search by them', async () => {
+    db.sql
+      .prepare(
+        "INSERT INTO servers (name, title, description, url, host, transport, probed_at, status, tool_count, tools_tokens, claude_tokens, stars) VALUES ('io.github.tiny/pgmini', 'pgmini', 'A small Postgres server', 'https://pgmini.example/mcp', 'pgmini.example', 'streamable-http', '2026-12-11T08:00:00.000Z', 'ok', 1, 60, 111, 3), ('io.github.big/postgres-mcp', 'Postgres MCP', 'The Postgres server that many people use', 'https://pg.example/mcp', 'pg.example', 'streamable-http', '2026-12-11T08:00:00.000Z', 'ok', 9, 2100, 4100, 5200), ('io.github.new/pgfresh', 'pgfresh', 'A Postgres server with no count yet', 'https://pgfresh.example/mcp', 'pgfresh.example', 'streamable-http', '2026-12-11T08:00:00.000Z', 'ok', 2, 150, 300, NULL)"
+      )
+      .run();
+    const names = async (sort: string) => ((await rpc('tools/call', { name: 'search_servers', arguments: { query: 'postgres', sort } })).result?.structuredContent as { servers: Array<{ name: string; stars: number | null }> }).servers;
+    // By cost the small server is first; by stars the server that people use is, and a server with no count is left out.
+    const mine = (rows: Array<{ name: string; stars: number | null }>) => rows.filter((r) => /^io\.github\.(tiny|big|new)\//.test(r.name));
+    expect(mine(await names('claude-asc')).map((r) => r.name)).toEqual(['io.github.tiny/pgmini', 'io.github.new/pgfresh', 'io.github.big/postgres-mcp']);
+    const byStars = await names('stars');
+    expect(mine(byStars)).toEqual([expect.objectContaining({ name: 'io.github.big/postgres-mcp', stars: 5200 }), expect.objectContaining({ name: 'io.github.tiny/pgmini', stars: 3 })]);
+    expect(byStars.every((r) => r.stars != null), 'a server with no count is not in a list by stars').toBe(true);
+    const tools = (await rpc('tools/list')).result?.tools as Tool[];
+    const ajv = new Ajv({ strict: false, allErrors: true });
+    const search = (await rpc('tools/call', { name: 'search_servers', arguments: { query: 'postgres', sort: 'stars' } })).result?.structuredContent;
+    expect((search as { note?: string }).note).toContain('GitHub repository');
+    const validSearch = ajv.compile(tools.find((t) => t.name === 'search_servers')!.outputSchema);
+    expect(validSearch(search), JSON.stringify(validSearch.errors)).toBe(true);
+    const big = (await rpc('tools/call', { name: 'lookup_server', arguments: { nameOrUrl: 'io.github.big/postgres-mcp' } })).result?.structuredContent as Record<string, unknown>;
+    expect(big.stars).toBe(5200);
+    const fresh = (await rpc('tools/call', { name: 'lookup_server', arguments: { nameOrUrl: 'io.github.new/pgfresh' } })).result?.structuredContent as Record<string, unknown>;
+    expect(fresh.stars).toBeNull();
+    const validLookup = ajv.compile(tools.find((t) => t.name === 'lookup_server')!.outputSchema);
+    expect(validLookup(big), JSON.stringify(validLookup.errors)).toBe(true);
+    expect(validLookup(fresh), JSON.stringify(validLookup.errors)).toBe(true);
+  });
+
   it('leave a server with no tools out of a cheapest-first search, and say so', async () => {
     db.sql
       .prepare("INSERT INTO servers (name, title, url, host, transport, probed_at, status, tool_count, tools_tokens, claude_tokens) VALUES ('io.github.zero/empty', 'Empty', 'https://empty.example/mcp', 'empty.example', 'streamable-http', '2026-12-01T12:00:00.000Z', 'ok', 0, 0, 0)")
