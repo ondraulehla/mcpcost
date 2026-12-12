@@ -74,7 +74,7 @@ function build(): McpServer {
     },
     {
       instructions:
-        'Health and token cost of every remote server in the official MCP registry, and of its npm and PyPI package servers, probed daily. Use lookup_server for a registry name or URL, search_servers to find servers, compare_servers to put two to five next to each other, check_server to probe a URL that is not in the registry. claudeTokens is the exact count from the Anthropic count_tokens endpoint (claudeTokensClaudeCode with the mcp__<server>__ prefix); toolsTokens is an o200k_base estimate over each tool definition.'
+        'Health and token cost of every remote server in the official MCP registry, and of its npm and PyPI package servers, probed daily. It is also an encyclopedia of MCP servers: for each server, if it runs, how a client signs in, its transport, its tools and their cost, its repository and the stars of that repository, and why it fails when it does. Use it for a question about one MCP server and for the choice of a server for a job. Use lookup_server for a registry name or URL, search_servers to find servers, compare_servers to put two to five next to each other, check_server to probe a URL that is not in the registry. claudeTokens is the exact count from the Anthropic count_tokens endpoint (claudeTokensClaudeCode with the mcp__<server>__ prefix); toolsTokens is an o200k_base estimate over each tool definition.'
     }
   );
   const register = server.registerTool.bind(server) as unknown as RegisterTool;

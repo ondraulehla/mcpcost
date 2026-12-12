@@ -180,7 +180,7 @@ const heading = host ? host : q ? `Servers matching “${q}”` : status === 'ga
 // The default view is the page search engines index, so its title and description say what the list is.
 const title = host ? `Servers on ${host}` : defaultView ? 'MCP server list, ranked by token cost' : heading;
 const description = defaultView
-  ? 'Every remote and package MCP server in the official registry: alive or down, tool count and the context tokens its tool list costs, ranked. Filter by host, protocol, transport and token range.'
+  ? 'Every remote and package MCP server in the official registry, each with a page of its own: alive or down, how a client signs in, tool count and the context tokens its tool list costs, ranked. Filter by host, protocol, transport and token range.'
   : undefined;
 /**
  * A sort this list can afford: on a big list one with no index would read the whole table on every page, so its header

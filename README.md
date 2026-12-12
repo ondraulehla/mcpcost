@@ -6,6 +6,8 @@
 
 **Live board: [mcpcost.ulehla.dev](https://mcpcost.ulehla.dev)**
 
+The board is also an encyclopedia of MCP servers. Each server in the registry has a page with all that a probe can learn about it from outside: if it runs, how a client signs in, which tools it has and what they cost, how to start it, and where its code is.
+
 mcpcost probes every remote server in the [official MCP registry](https://registry.modelcontextprotocol.io) and records, for each one:
 
 - whether it answers `initialize` and `tools/list`, and how fast

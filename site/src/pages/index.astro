@@ -16,7 +16,7 @@ const down = run ? run.probed - up - gated - noAnswer : 0;
 
 // The product and the website, named "mcpcost", so search engines read the one-word query as a brand query.
 const description =
-  'Is this MCP server alive? What does it cost your context window? Daily health and token cost of every remote and package server in the official MCP registry.';
+  'Is this MCP server alive? What does it cost your context window? An encyclopedia of the MCP servers in the official registry: a page for each one, checked each day.';
 const siteUrl = new URL('/', Astro.site ?? Astro.url).toString();
 const jsonld = {
   '@context': 'https://schema.org',
@@ -47,6 +47,7 @@ const jsonld = {
 <Layout title="mcpcost" description={description} jsonld={jsonld}>
   <p class="kicker">every server in the MCP registry, probed each day</p>
   <h1 class="poster hero hero-rise">mcpcost measures what MCP servers cost <span class="accent">before the first prompt</span></h1>
+  <p class="lede encyclopedia">It is also an encyclopedia of MCP servers. Each of the {run ? num(run.probed) : 'many'} servers in the registry has a page with all that a probe can learn about it from outside: if it runs, how a client signs in, which tools it has and what they cost, how to start it, and where its code is.</p>
 
   <div class="actions-grid">
     <section class="panel" aria-labelledby="check-h">
@@ -68,7 +69,7 @@ const jsonld = {
   </div>
 
   <nav class="links" aria-label="Sections">
-    <a href="/servers">Servers<span>search, filter, sort</span></a>
+    <a href="/servers">Servers<span>a page for each one: search, filter, sort</span></a>
     <a href="/tokens">Tokens<span>what a server costs</span></a>
     <a href="/statistics">Statistics<span>results, costs, protocols, publishers</span></a>
     <a href="/changes">Changes<span>new, gone, down, back, heavier</span></a>
@@ -91,13 +92,14 @@ const jsonld = {
     </section>
   )}
 
-  <p class="why">Every server you connect hands its tool definitions to the model at the start of a session, and you pay those tokens in every turn. mcpcost tells you if a server is alive and how many tokens its tools take, as Claude counts them. <a href="/methodology">How we measure</a>. The monthly report, <a href="/report/2026-10">The state of the MCP registry, October 2026</a>, has the numbers and a CC BY 4.0 dataset.</p>
+  <p class="why">Every server you connect hands its tool definitions to the model at the start of a session, and you pay those tokens in every turn. mcpcost tells you if a server is alive and how many tokens its tools take, as Claude counts them. The page of a server also says how a client gets access, which protocol and transport the server speaks, what its heaviest tools are, how many stars its repository has, and which other servers have the same tools. <a href="/methodology">How we measure</a>. The monthly report, <a href="/report/2026-10">The state of the MCP registry, October 2026</a>, has the numbers and a CC BY 4.0 dataset.</p>
 </Layout>
 
 <style>
   .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2.5rem; }
   .actions-grid .panel { margin: 0; }
   .panel p { margin: 0.75rem 0 0; }
+  .encyclopedia { margin: 1.25rem 0 0; max-width: 46rem; }
   .links { margin-top: 1.5rem; }
   .today { margin-top: 1.5rem; }
   .today .stats { margin-top: 0; }
