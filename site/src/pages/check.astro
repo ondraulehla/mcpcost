@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import { getServer, findByUrl, serversOnHost } from '../lib/db';
 import { bucket, label, ms, num, modelName, authKindLabel } from '../lib/format';
-import { probeRemoteRaw } from '../../../packages/mcpcost/src/core.ts';
+import { probeRemoteAnyTransport } from '../../../packages/mcpcost/src/core.ts';
 import { payloadBytes, toolPayload, BYTES_PER_TOKEN } from '../../../packages/mcpcost/src/payload.ts';
 import { liveClaudeCount, type LiveClaudeCount } from '../lib/claude';
 import { claudeCodePrefix } from '../../../packages/mcpcost/src/claude.ts';
@@ -16,7 +16,7 @@ type View =
   | { kind: 'not-found'; name: string }
   | { kind: 'invalid'; reason: string }
   | { kind: 'busy' }
-  | { kind: 'probed'; url: string; result: Awaited<ReturnType<typeof probeRemoteRaw>>['result']; payloads: string[]; bytes: number; estimate: number; embed: boolean; claude: LiveClaudeCount | null; sameHost: Awaited<ReturnType<typeof serversOnHost>> };
+  | { kind: 'probed'; url: string; result: Awaited<ReturnType<typeof probeRemoteAnyTransport>>['result']; payloads: string[]; bytes: number; estimate: number; embed: boolean; claude: LiveClaudeCount | null; sameHost: Awaited<ReturnType<typeof serversOnHost>> };
 
 // A small per-isolate budget keeps the live probe from being used as a free proxy.
 const g = globalThis as unknown as { __checks?: { minute: number; n: number } };
@@ -50,7 +50,7 @@ if (raw) {
         view = { kind: 'busy' };
       } else {
         const type = /\/sse\/?$/.test(url.pathname) ? 'sse' : 'streamable-http';
-        const { result, tools } = await probeRemoteRaw({ url: url.toString(), type }, { timeoutMs: 10_000 });
+        const { result, tools } = await probeRemoteAnyTransport({ url: url.toString(), type }, { timeoutMs: 10_000 });
         const payloads = tools.map(toolPayload);
         const bytes = tools.reduce((a, t) => a + payloadBytes(t), 0);
         const [claude, sameHost] = await Promise.all([result.status === 'ok' ? liveClaudeCount(tools, url.hostname) : Promise.resolve(null), serversOnHost(url.hostname)]);

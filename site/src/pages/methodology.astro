@@ -27,6 +27,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=3600, s-maxage=8640
     <li>If the server has tools, call <code>tools/list</code>. Follow the pagination. Record the time and the tools.</li>
     <li>Do not open the standalone GET stream. The probe answers 405 to the SDK's GET. The probe needs no messages from the server. Some servers stop <code>tools/list</code> while that stream is open.</li>
     <li>Follow a redirect. Some publishers send crawlers to a static copy of the server's answers. The probe then reads <code>initialize</code> and the tool list from that copy.</li>
+    <li>For a server that the registry lists as SSE and that gives no valid answer on the stream: try once more as Streamable HTTP at the same URL. Some servers open a stream but answer only in the body of the POST. The row then says which transport answered.</li>
     <li>Close the session.</li>
   </ol>
   <p>Each request has a timeout of 15 seconds. We run one probe at a time against each host.</p>

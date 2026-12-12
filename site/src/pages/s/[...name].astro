@@ -106,6 +106,9 @@ const multipleText = multiple == null ? null : multiple >= 10 ? `${Math.round(mu
 const heavy = ok && cost != null && runStats?.p90 != null && cost > runStats.p90;
 const topShare = topTools.length && server.tools_tokens ? Math.round((topTools.reduce((a, t) => a + t.tokens, 0) / server.tools_tokens) * 100) : 0;
 const probeNow = server.transport !== 'stdio' ? `/check?target=${encodeURIComponent(server.url)}` : null;
+// A server that the registry lists as SSE and that answers only as Streamable HTTP at the same URL (core.ts,
+// probeRemoteAnyTransport): the row has the transport that answered, and the address still says SSE.
+const sseInName = server.transport === 'streamable-http' && server.status === 'ok' && /\/sse\/?$/i.test(server.url.split('?')[0]);
 
 /** What the publisher can do about the result. One or two sentences per cause. */
 const hints: string[] = [];
@@ -326,7 +329,7 @@ const jsonld = {
       ? runIt
         ? <><dt>Run it</dt><dd class="mono">{runIt} <span class="faint">(stdio, probed in a container with the network off)</span></dd></>
         : <><dt>Bundle</dt><dd><a href={server.url.replace(/^mcpb:/, '')} rel="noopener" class="mono break">{server.url.replace(/^mcpb:/, '')}</a> <span class="faint">(MCPB, for a client that installs bundles; probed in a container with the network off)</span></dd></>
-      : <><dt>Endpoint</dt><dd class="mono">{server.url} <span class="faint">({server.transport})</span></dd></>}
+      : <><dt>Endpoint</dt><dd class="mono">{server.url} <span class="faint">({server.transport})</span>{sseInName && <><br /><span class="muted" style="font-family: var(--font-sans, inherit)">The address ends with /sse, but the server answers as Streamable HTTP there and gives no answer on an SSE stream. Set the transport to HTTP in your client.</span></>}</dd></>}
     <dt>Host</dt><dd><a class="mono" href={`/servers?host=${encodeURIComponent(server.host)}`}>{server.host}</a></dd>
     {server.protocol_version && <><dt>Protocol</dt><dd class="mono">{server.protocol_version}</dd></>}
     {server.server_name && <><dt>Reports itself as</dt><dd>{server.server_name} {server.server_version}</dd></>}

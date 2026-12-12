@@ -5,7 +5,7 @@ import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/
 import { findByPackage, findByUrl, getServer, latestRun, listServers, SORTS, MAX_NUMBERED_PAGE, decodeCursor, encodeCursor, type SortKey } from './db';
 import { gatedExtras, packageCount } from './gated';
 import { label } from './format';
-import { probeRemoteRaw } from '../../../packages/mcpcost/src/core.ts';
+import { probeRemoteAnyTransport } from '../../../packages/mcpcost/src/core.ts';
 import { diagnose, failureOf } from './diagnosis';
 import { payloadBytes, BYTES_PER_TOKEN } from '../../../packages/mcpcost/src/payload.ts';
 import { liveClaudeCount } from './claude';
@@ -96,6 +96,7 @@ function build(): McpServer {
       outputSchema: {
         ...SERVER_ROW,
         url: z.string().describe('The endpoint the board probes'),
+        transport: z.string().optional().describe('The transport with which the server answered: streamable-http, sse, or stdio for a package. A server that is listed as SSE can answer only as Streamable HTTP at the same URL: a client must then be set to HTTP, also when the URL ends with /sse'),
         statusLabel: z.string().describe('The status in words, as the board shows it'),
         httpStatus: nullableInt('The HTTP status of the first response'),
         authScheme: nullableStr('The WWW-Authenticate scheme of a server that needs auth'),
@@ -141,7 +142,7 @@ function build(): McpServer {
       }
       if (!s) return { content: [{ type: 'text', text: `No registry server matches ${nameOrUrl}. Use search_servers to find it by a word of its name, or check_server to probe a URL live.` }], isError: true };
       const out = {
-        name: s.name, title: s.title, url: s.url, host: s.host, status: s.status, statusLabel: label(s.status), httpStatus: s.http_status, authScheme: s.auth_scheme,
+        name: s.name, title: s.title, url: s.url, transport: s.transport, host: s.host, status: s.status, statusLabel: label(s.status), httpStatus: s.http_status, authScheme: s.auth_scheme,
         authKind: s.auth_kind, authDocumentation: s.auth_documentation, authMetadata: s.auth_metadata ? JSON.parse(s.auth_metadata) : null,
         protocolVersion: s.protocol_version, toolCount: s.tool_count, stars: s.stars ?? null,
         claudeTokens: s.claude_tokens, claudeTokensClaudeCode: s.claude_tokens_cc, claudeModel: s.claude_model, claudeError: s.claude_error,
@@ -249,7 +250,7 @@ function build(): McpServer {
           return { content: [{ type: 'text', text: JSON.stringify(stored, null, 2) }], structuredContent: stored };
         }
       }
-      const { result, tools } = await probeRemoteRaw({ url: u.toString(), type: /\/sse\/?$/.test(u.pathname) ? 'sse' : 'streamable-http' }, { timeoutMs: 10_000 });
+      const { result, tools } = await probeRemoteAnyTransport({ url: u.toString(), type: /\/sse\/?$/.test(u.pathname) ? 'sse' : 'streamable-http' }, { timeoutMs: 10_000 });
       const bytes = tools.reduce((a, t) => a + payloadBytes(t), 0);
       const claude = result.status === 'ok' ? await liveClaudeCount(tools, u.hostname) : null;
       const out = {

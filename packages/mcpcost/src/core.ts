@@ -10,6 +10,7 @@ import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js';
 import type { jsonSchemaValidator, JsonSchemaValidator, JsonSchemaValidatorResult } from '@modelcontextprotocol/sdk/validation/types.js';
 import type { AuthKind, AuthMetadata, ProbeResult, ProbeStatus, RemoteTransport } from './types.js';
+import { isFailing } from './types.js';
 
 export const VERSION = '0.3.6';
 /**
@@ -147,6 +148,31 @@ export async function probeRemoteRaw(remote: { url: string; type: RemoteTranspor
     }
   }
   return { result, tools };
+}
+
+/** The results with which a server that is listed as SSE gets one more try, as Streamable HTTP at the same URL. */
+const TRY_AS_HTTP: ReadonlySet<string> = new Set(['timeout', 'protocol_error', 'not_found', 'error']);
+
+/**
+ * probeRemoteRaw, and for a server that is listed as SSE and gives no valid answer that way, one more try as
+ * Streamable HTTP at the same URL. The answer of the second try stands when it is not a failure, and its result
+ * says "streamable-http" as the transport.
+ *
+ * Some servers are in the registry as SSE and are not: the stream opens and sends the endpoint event, but the answer
+ * to a POST comes in the body of the POST, never on the stream, so an SSE client waits until its deadline. On
+ * 2026-12-12 one host had 276 such servers, all "timeout" on the board, and each of them answers initialize as
+ * Streamable HTTP at the same URL. Of 26 other failing SSE servers tried that day, 3 answered that way too. A
+ * client that follows the specification tries a POST first, so for it these servers work. The other direction (a
+ * server listed as Streamable HTTP, tried as SSE) gave 0 of 40 and is not done.
+ *
+ * For the board and its live check, which judge if a server can be reached. The CLI measures a config the way the
+ * user's client starts it, and does not use this.
+ */
+export async function probeRemoteAnyTransport(remote: { url: string; type: RemoteTransport }, options: CoreOptions = {}): Promise<RawProbe> {
+  const first = await probeRemoteRaw(remote, options);
+  if (remote.type !== 'sse' || !TRY_AS_HTTP.has(first.result.status)) return first;
+  const second = await probeRemoteRaw({ url: remote.url, type: 'streamable-http' }, options);
+  return isFailing(second.result.status) ? first : second;
 }
 
 /** Reads one small JSON document with the probe's identity, or nothing: the metadata is a bonus, not a result. */

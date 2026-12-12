@@ -148,6 +148,10 @@
               "type": "string",
               "description": "The endpoint the board probes"
             },
+            "transport": {
+              "type": "string",
+              "description": "The transport with which the server answered: streamable-http, sse, or stdio for a package. A server that is listed as SSE can answer only as Streamable HTTP at the same URL: a client must then be set to HTTP, also when the URL ends with /sse"
+            },
             "statusLabel": {
               "type": "string",
               "description": "The status in words, as the board shows it"

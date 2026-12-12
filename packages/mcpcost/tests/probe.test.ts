@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { probeRemote, USER_AGENT } from '../src/probe.js';
-import { answerOfRedirect } from '../src/core.js';
+import { answerOfRedirect, probeRemoteAnyTransport } from '../src/core.js';
 
 describe('probeRemote against a real in-process server', () => {
   let http: Server;
@@ -294,5 +294,69 @@ describe('a server that sends crawlers to a static copy of its answers', () => {
     expect(await answerOfRedirect(redirected('{"status":"ok"}'), post(request))).toBeUndefined();
     expect(await answerOfRedirect(redirected('not json'), post(request))).toBeUndefined();
     expect(await answerOfRedirect(redirected(JSON.stringify(copy), { 'content-type': 'application/json' }, 404), post(request))).toBeUndefined();
+  });
+});
+
+describe('a server that is listed as SSE and answers only as Streamable HTTP', () => {
+  // As the 276 servers of one host on 2026-12-12: the stream opens and names an endpoint, and the answer to a POST
+  // comes in the body of the POST, never on the stream.
+  let http: Server;
+  let url: string;
+  const opened: Array<{ end: () => void }> = [];
+
+  beforeAll(async () => {
+    http = createServer(async (req, res) => {
+      if (req.method === 'GET') {
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
+        res.write(`event: endpoint\ndata: ${url}\n\n`);
+        opened.push(res);
+        return;
+      }
+      const mcp = new McpServer({ name: 'half-sse', version: '2.1.0' });
+      mcp.registerTool('only', { description: 'The one tool.' }, async () => ({ content: [{ type: 'text', text: 'ok' }] }));
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+      res.on('close', () => void transport.close());
+      await mcp.connect(transport);
+      await transport.handleRequest(req, res);
+    });
+    await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', resolve));
+    url = `http://127.0.0.1:${(http.address() as AddressInfo).port}/sse`;
+  });
+
+  afterAll(() => {
+    for (const res of opened) res.end();
+    return new Promise<void>((resolve) => http.close(() => resolve()));
+  });
+
+  it('gives no answer as SSE, and is ok on the second try as Streamable HTTP at the same URL', async () => {
+    const asListed = await probeRemote({ url, type: 'sse' }, { timeoutMs: 1_200, includeTools: false });
+    // The stream opens (HTTP 200) and no answer comes on it: a timeout, or a refused POST, by what the server does with the POST.
+    expect(['timeout', 'protocol_error']).toContain(asListed.status);
+    const { result, tools } = await probeRemoteAnyTransport({ url, type: 'sse' }, { timeoutMs: 1_200 });
+    expect(result.status).toBe('ok');
+    expect(result.transport).toBe('streamable-http');
+    expect(result.serverInfo).toMatchObject({ name: 'half-sse', version: '2.1.0' });
+    expect(tools.map((t) => t.name)).toEqual(['only']);
+  });
+
+  it('keeps the first result when the second try fails too, and does not try a server that is listed as Streamable HTTP', async () => {
+    const calls: string[] = [];
+    const down: typeof fetch = async (_input, init) => {
+      calls.push(init?.method ?? 'GET');
+      return new Response('', { status: 404 });
+    };
+    const sse = await probeRemoteAnyTransport({ url: 'https://gone.example/sse', type: 'sse' }, { fetch: down });
+    expect(sse.result.status).toBe('not_found');
+    expect(sse.result.transport).toBe('sse');
+    expect(calls).toEqual(['GET', 'POST']);
+    calls.length = 0;
+    const plain = await probeRemoteAnyTransport({ url: 'https://gone.example/mcp', type: 'streamable-http' }, { fetch: down });
+    expect(plain.result.status).toBe('not_found');
+    expect(calls).toEqual(['POST']);
+    // A server that needs sign-in gave an answer: no second try.
+    calls.length = 0;
+    const gated = await probeRemoteAnyTransport({ url: 'https://gated.example/sse', type: 'sse' }, { fetch: async (_i, init) => { calls.push(init?.method ?? 'GET'); return new Response('', { status: 401, headers: { 'www-authenticate': 'Bearer' } }); } });
+    expect(gated.result.status).toBe('auth');
+    expect(calls.filter((m) => m === 'POST')).toHaveLength(0);
   });
 });

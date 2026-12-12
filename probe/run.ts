@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { fetchRegistry, hostOf, remoteCandidates, isFailing, CLAUDE_MODEL } from '../packages/mcpcost/src/index.js';
 import type { RemoteTemplate } from '../packages/mcpcost/src/index.js';
-import { probeRemoteRaw } from '../packages/mcpcost/src/core.js';
+import { probeRemoteAnyTransport } from '../packages/mcpcost/src/core.js';
 import { priceTools } from '../packages/mcpcost/src/probe.js';
 import { createClaudeCounter, payloadHash, reportKeyError } from './claude-cache.js';
 import { shardOf, todayShard } from './shard.js';
@@ -196,16 +196,17 @@ async function runAll(targets: Target[]): Promise<Array<Target & { result: Probe
       try {
         let creds = credentials ? credentialsFor(credentials, target.url) : undefined;
         if (creds?.authProvider) providers.push(creds.authProvider);
-        let { result, tools } = await probeRemoteRaw({ url: target.url, type: target.type }, { timeoutMs, headers: creds?.headers, authProvider: creds?.authProvider });
-        let answered = { url: target.url, type: target.type };
+        let { result, tools } = await probeRemoteAnyTransport({ url: target.url, type: target.type }, { timeoutMs, headers: creds?.headers, authProvider: creds?.authProvider });
+        // The transport that answered: a server listed as SSE can answer as Streamable HTTP at the same URL.
+        let answered = { url: target.url, type: result.transport === 'streamable-http' || result.transport === 'sse' ? result.transport : target.type };
         // An entry with several endpoints is judged by the first one that answers: the others are the same server.
         for (const alt of isFailing(result.status) ? target.alternates ?? [] : []) {
           const altCreds = credentials ? credentialsFor(credentials, alt.url) : undefined;
           if (altCreds?.authProvider) providers.push(altCreds.authProvider);
-          const second = await probeRemoteRaw(alt, { timeoutMs, headers: altCreds?.headers, authProvider: altCreds?.authProvider });
+          const second = await probeRemoteAnyTransport(alt, { timeoutMs, headers: altCreds?.headers, authProvider: altCreds?.authProvider });
           if (isFailing(second.result.status)) continue;
           ({ result, tools } = second);
-          answered = alt;
+          answered = { url: alt.url, type: second.result.transport === 'streamable-http' || second.result.transport === 'sse' ? second.result.transport : alt.type };
           creds = altCreds;
           break;
         }

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { findByUrl } from '../../lib/db';
-import { probeRemoteRaw } from '../../../../packages/mcpcost/src/core.ts';
+import { probeRemoteAnyTransport } from '../../../../packages/mcpcost/src/core.ts';
 import { payloadBytes, BYTES_PER_TOKEN } from '../../../../packages/mcpcost/src/payload.ts';
 import { liveClaudeCount } from '../../lib/claude';
 
@@ -32,7 +32,7 @@ export const GET: APIRoute = async ({ url, site }) => {
   if (known) return Response.json({ inRegistry: true, name: known, page: `${base}/s/${known}`, api: `${base}/api/s/${known}.json` }, { headers });
   if (!allowed()) return Response.json({ error: 'too many live checks, try again in a minute' }, { status: 429, headers: { 'cache-control': 'no-store' } });
   const type = /\/sse\/?$/.test(u.pathname) ? 'sse' : 'streamable-http';
-  const { result, tools } = await probeRemoteRaw({ url: u.toString(), type }, { timeoutMs: 10_000 });
+  const { result, tools } = await probeRemoteAnyTransport({ url: u.toString(), type }, { timeoutMs: 10_000 });
   const sized = tools.map((t) => ({ name: t.name, bytes: payloadBytes(t) }));
   const bytes = sized.reduce((a, t) => a + t.bytes, 0);
   const claude = result.status === 'ok' ? await liveClaudeCount(tools, u.hostname) : null;

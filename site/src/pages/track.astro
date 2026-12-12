@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { probeRemoteRaw } from '../../../packages/mcpcost/src/core.ts';
+import { probeRemoteAnyTransport } from '../../../packages/mcpcost/src/core.ts';
 import { label } from '../lib/format';
 import { createTracked, parseTrackable, type TrackResult } from '../lib/track';
 import { hashIp } from '../lib/watch';
@@ -31,7 +31,7 @@ else {
     ip = undefined;
   }
   const type = /\/sse\/?$/.test(parsed.pathname) ? 'sse' : 'streamable-http';
-  const { result: probe } = await probeRemoteRaw({ url: parsed.toString(), type }, { timeoutMs: 10_000 });
+  const { result: probe } = await probeRemoteAnyTransport({ url: parsed.toString(), type }, { timeoutMs: 10_000 });
   status = probe.status;
   result = await createTracked(parsed, probe.status, await hashIp(ip));
 }
