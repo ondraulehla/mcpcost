@@ -3,6 +3,7 @@ import { GATED_STATUSES } from '../../../packages/mcpcost/src/types.ts';
 import Layout from '../layouts/Layout.astro';
 import { latestRun, headline } from '../lib/db';
 import { num, pct, tokens, date, modelName } from '../lib/format';
+import { TOPICS_LIVE } from '../lib/topics';
 
 const run = await latestRun(['topHosts', 'changes', 'heaviest']);
 const cost = run ? headline(run) : null;
@@ -70,6 +71,7 @@ const jsonld = {
 
   <nav class="links" aria-label="Sections">
     <a href="/servers">Servers<span>a page for each one: search, filter, sort</span></a>
+    {TOPICS_LIVE && <a href="/for">By job<span>which server for Postgres, GitHub, a browser</span></a>}
     <a href="/tokens">Tokens<span>what a server costs</span></a>
     <a href="/statistics">Statistics<span>results, costs, protocols, publishers</span></a>
     <a href="/changes">Changes<span>new, gone, down, back, heavier</span></a>

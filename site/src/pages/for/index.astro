@@ -1,0 +1,35 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { TOPICS, TOPICS_LIVE } from '../../lib/topics';
+
+// The jobs that have a page of their own (src/lib/topics.ts). The list is fixed, so this page reads no data.
+Astro.response.headers.set('cache-control', 'public, max-age=3600, s-maxage=86400');
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'MCP servers by job',
+  itemListElement: TOPICS.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: `MCP servers for ${t.name}`, url: `https://mcpcost.ulehla.dev/for/${t.slug}` }))
+};
+---
+
+<Layout title="MCP servers by job: which server for Postgres, GitHub, a browser" description={`${TOPICS.length} jobs, one page each: the MCP servers for the job that answer, ranked by GitHub stars, with status, sign-in and context token cost. Checked each day.`} jsonld={jsonld} robots={TOPICS_LIVE ? undefined : 'noindex, follow'}>
+  <p class="kicker">mcp servers by job</p>
+  <h1 class="poster">Which MCP server for the job</h1>
+  <p class="lede">
+    Pick a job. Its page lists the servers in the official MCP registry for that job that answered at their last check, the ones with the most GitHub stars first,
+    with what each one costs in context tokens and how a client signs in.
+  </p>
+
+  <section class="panel" aria-labelledby="jobs-h">
+    <h2 id="jobs-h" class="panel-title">The jobs</h2>
+    <ul class="cols">
+      {TOPICS.map((t) => <li><a href={`/for/${t.slug}`}>{t.name}</a></li>)}
+    </ul>
+    <p class="muted small">A job that is not here: <a href="/servers">search the whole board</a> by a word. The board has a page for each server in the registry.</p>
+  </section>
+</Layout>
+
+<style>
+  .cols { columns: 3 12rem; column-gap: 2rem; padding-left: 1.1rem; }
+  .cols li { break-inside: avoid; margin: 0 0 0.3rem; }
+</style>
