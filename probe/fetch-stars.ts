@@ -56,6 +56,8 @@ const todo = args.repos ? keys : pickRepos(keys, cache, now, { max: Number(args.
 let read = 0;
 let missing = 0;
 let stopped = '';
+/** Waits for the secondary rate limit in this run. */
+let waits = 0;
 if (!token) stopped = 'GITHUB_TOKEN is not set';
 for (let i = 0; i < todo.length && !stopped; i += 100) {
   const batch = todo.slice(i, i + 100);
@@ -66,6 +68,15 @@ for (let i = 0; i < todo.length && !stopped; i += 100) {
       body: JSON.stringify({ query: starsQuery(batch) }),
       signal: AbortSignal.timeout(30_000)
     });
+    // GitHub slows a client that sends many requests in a short time (its secondary rate limit): HTTP 403 or 429,
+    // often with Retry-After. On 2026-12-12 the first run stopped there after 17 requests. Wait, and try the batch again.
+    if ((res.status === 403 || res.status === 429) && waits < 6) {
+      waits++;
+      const after = Number(res.headers.get('retry-after')) || 60;
+      await new Promise((r) => setTimeout(r, Math.min(after, 180) * 1000));
+      i -= 100;
+      continue;
+    }
     if (!res.ok) { stopped = `GitHub answered HTTP ${res.status}`; break; }
     // A repository that is gone gives an error for its field and null as its data: the answer still has the others.
     const body = (await res.json()) as { data?: Record<string, { stargazerCount?: number } | null> & { rateLimit?: { remaining?: number } }; errors?: Array<{ type?: string; message?: string }> };
@@ -76,6 +87,8 @@ for (let i = 0; i < todo.length && !stopped; i += 100) {
       if (stars === null) missing++;
     }
     if ((body.data.rateLimit?.remaining ?? 1) < 5) stopped = 'the rate limit of the token is spent';
+    // One request a second keeps the run under the secondary rate limit: 41 000 repositories take about ten minutes.
+    await new Promise((r) => setTimeout(r, 1_000));
   } catch (e) {
     stopped = `request failed: ${e instanceof Error ? e.message : String(e)}`.slice(0, 200);
   }
