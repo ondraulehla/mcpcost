@@ -18,7 +18,7 @@ import { probeStdioRaw } from '../packages/mcpcost/src/stdio.js';
 import type { RawTool } from '../packages/mcpcost/src/core.js';
 import { envNamesFromError } from '../packages/mcpcost/src/env-hints.js';
 import { classify, fallbackEnvs, placeholderEnv, runnerPlan, sdkPin, type EnvVar, type RunnerPlan, type StdioStatus } from './stdio-classify.js';
-import { shardOf } from './shard.js';
+import { partOf, shardOf } from './shard.js';
 
 const run = promisify(execFile);
 const { values: args } = parseArgs({
@@ -106,8 +106,8 @@ async function loadTargets(): Promise<Target[]> {
   }
   if (args.part) {
     const [k, n] = args.part.split('/').map(Number);
-    all = all.filter((_, i) => i % n === k);
-    derived = derived.filter((_, i) => i % n === k);
+    all = all.filter((t) => partOf(t.name, n) === k);
+    derived = derived.filter((t) => partOf(t.name, n) === k);
     const list = [...all, ...derived];
     return args.sample ? list.slice(0, Number(args.sample)) : list;
   }

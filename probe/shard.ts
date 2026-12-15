@@ -15,3 +15,16 @@ export function todayShard(now = new Date()): number {
   const day = Math.floor((now.getTime() - Date.UTC(now.getUTCFullYear(), 0, 0)) / 86_400_000);
   return day % 7;
 }
+
+/**
+ * Which of n parallel parts of a run probes a server: a stable hash of its name, not its place in a list. Each part
+ * fetches the registry itself, and two fetches minutes apart can differ by a few new entries. With the place in the
+ * sorted list (i % n), one new entry moved every later name by one, so a part with a newer copy left out a
+ * twentieth of the names after it, and no other part had them. On 2026-12-12 two servers whose publishers had
+ * reported a fault were left out that way. A salt keeps the parts independent of the day of the cycle.
+ */
+export function partOf(name: string, n: number): number {
+  let h = 2166136261;
+  for (const c of `part:${name}`) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return (h >>> 0) % n;
+}
