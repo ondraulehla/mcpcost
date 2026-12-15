@@ -69,9 +69,10 @@ export const TOPICS: Topic[] = [
 /**
  * False while the star counts are not complete: the pages are then closed to search indexes and have no link from the
  * site or the sitemap. The first run of the star reader (2026-12-12) stopped after 1 700 of 41 000 repositories, so a
- * list "by stars" was not right yet. Set to true when a daily run has read them all.
+ * list "by stars" was not right yet. The run of 2026-12-14 read them all, and the tops of the pages were right: true
+ * since 2026-12-15.
  */
-export const TOPICS_LIVE = false;
+export const TOPICS_LIVE = true;
 
 export const topicOf = (slug: string | undefined): Topic | undefined => TOPICS.find((t) => t.slug === slug);
 
