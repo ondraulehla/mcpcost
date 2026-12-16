@@ -148,6 +148,14 @@ describe('the tools of the MCP server', () => {
     expect(alpha.errorOutput).toBeUndefined();
   });
 
+  it("give the maker's own server apart from the sorted list", async () => {
+    db.sql.exec("INSERT INTO servers (name, title, description, url, host, transport, probed_at, status, stars) VALUES ('app.linear/linear', 'Linear', 'Find and manage issues', 'https://mcp.linear.app/mcp', 'mcp.linear.app', 'streamable-http', '2026-12-11T08:00:00.000Z', 'auth', NULL)");
+    const search = async (args: object) => (await rpc('tools/call', { name: 'search_servers', arguments: args })).result?.structuredContent as { official?: Array<{ name: string; maker: string; status: string }>; servers: Array<{ name: string }> };
+    expect((await search({ query: 'linear', sort: 'stars' })).official).toEqual([expect.objectContaining({ name: 'app.linear/linear', maker: 'Linear', status: 'auth' })]);
+    expect((await search({ query: 'linear', page: 2 })).official).toBeUndefined();
+    expect((await search({ query: 'postgres' })).official).toBeUndefined();
+  });
+
   it('give the stars of the repository, and sort a search by them', async () => {
     db.sql
       .prepare(

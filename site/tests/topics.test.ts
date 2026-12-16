@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { memoryD1 } from './d1';
-import { TOPICS, TOPIC_ROWS, pickRows, topicData, topicMatch, topicOf, topicTest, type TopicRow } from '../src/lib/topics';
+import { OFFICIAL, officialFor } from '../src/lib/official';
+import { TOPICS, TOPIC_ROWS, pickRows, topicData, topicMatch, topicOf, topicPicks, topicTest, type TopicRow } from '../src/lib/topics';
 
 const row = (name: string, more: Partial<TopicRow> = {}): TopicRow => ({ name, title: null, description: null, host: 'x.example', transport: 'streamable-http', status: 'ok', auth_kind: null, tool_count: 3, claude_tokens: 900, tools_tokens: 500, stars: null, repo: null, ...more });
 
@@ -51,6 +52,24 @@ describe('the rows of a page', () => {
   });
 });
 
+describe("the makers' own servers", () => {
+  it('have one brand for each name, and each brand of a job is in the list', () => {
+    const names = OFFICIAL.flatMap((o) => o.names);
+    expect(new Set(names).size).toBe(names.length);
+    for (const t of TOPICS) for (const b of t.brands ?? []) expect(OFFICIAL.some((o) => o.brand === b), `${t.slug}: ${b}`).toBe(true);
+  });
+
+  it('are found by a whole word of the search', () => {
+    const brands = (q: string) => officialFor(q).map((o) => o.brand);
+    expect(brands('Linear issues')).toEqual(['Linear']);
+    expect(brands('nonlinear')).toEqual([]);
+    expect(brands('hugging-face models')).toEqual(['Hugging Face']);
+    expect(brands('monday.com')).toEqual(['monday.com']);
+    expect(brands('compare notion and github')).toEqual(['GitHub', 'Notion']);
+    expect(brands('')).toEqual([]);
+  });
+});
+
 describe('the data of a job from the board', () => {
   let db: ReturnType<typeof memoryD1>;
   beforeEach(() => {
@@ -71,5 +90,20 @@ describe('the data of a job from the board', () => {
     expect(day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect((await topicData(topicOf('redis')!, db.d1)).rows.map((r) => r.name)).toEqual(['io.github.other/redis']);
     expect((await topicData(topicOf('figma')!, db.d1)).rows).toEqual([]);
+  });
+
+  it("puts the maker's own server first, with no stars and no word of the job, and picks by three measures", async () => {
+    const insert = db.sql.prepare("INSERT INTO servers (name, title, description, url, host, transport, probed_at, status, tool_count, tools_tokens, claude_tokens, stars) VALUES (?, ?, ?, ?, 'x.example', 'streamable-http', '2026-12-13T08:00:00.000Z', ?, ?, ?, ?, ?)");
+    insert.run('app.linear/linear', 'Linear', 'Find and manage issues', 'https://l.example/mcp', 'auth', null, null, null, null);
+    insert.run('io.github.a/linear-mcp', 'Linear MCP', 'Many tools', 'https://m.example/mcp', 'ok', 57, 7000, 14000, 20);
+    insert.run('io.github.b/linear-mini', 'Linear MCP mini', 'Few tools', 'https://n.example/mcp', 'ok', 2, 100, 200, 1);
+    insert.run('io.github.c/algebra', 'Algebra', 'A solver for linear equations', 'https://o.example/mcp', 'ok', 1, 10, 20, 900);
+    const linear = topicOf('linear')!;
+    const { rows } = await topicData(linear, db.d1);
+    expect(rows.map((r) => r.name)).toEqual(['app.linear/linear', 'io.github.a/linear-mcp', 'io.github.b/linear-mini']);
+    const picks = topicPicks(linear, rows);
+    expect([picks.official.map((r) => r.name), picks.starred?.name, picks.lightest?.name, picks.heaviest?.name]).toEqual([['app.linear/linear'], 'io.github.a/linear-mcp', 'io.github.b/linear-mini', 'io.github.a/linear-mcp']);
+    db.sql.exec("UPDATE servers SET status = 'dns' WHERE name = 'app.linear/linear'");
+    expect((await topicData(linear, db.d1)).rows[0].name).toBe('io.github.a/linear-mcp');
   });
 });

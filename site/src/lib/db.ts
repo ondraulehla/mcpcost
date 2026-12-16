@@ -662,6 +662,12 @@ export type ListRow = Pick<
   | 'init_ms' | 'tool_count' | 'tools_tokens' | 'claude_tokens' | 'claude_tokens_cc' | 'toolset_siblings' | 'registry_updated_at' | 'derived_package' | 'derived_status' | 'derived_tools_tokens' | 'derived_claude_tokens' | 'stars'
 > & { shown_tokens: number | null };
 
+/** The list rows of some servers by name: one row read per name. */
+export async function listRowsByNames(names: string[]): Promise<ListRow[]> {
+  if (!names.length) return [];
+  return (await db().prepare(`SELECT ${LIST_COLUMNS} FROM servers WHERE name IN (${names.map(() => '?').join(',')})`).bind(...names).all<ListRow>()).results;
+}
+
 export interface ListResult {
   rows: ListRow[];
   /** The sort the list used: the one asked for, or the default on a big list the asked one would scan. */

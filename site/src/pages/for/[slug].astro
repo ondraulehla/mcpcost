@@ -1,9 +1,10 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { TOPICS, TOPICS_LIVE, TOPIC_ROWS, shownTokens, topicData, topicOf } from '../../lib/topics';
+import { TOPICS, TOPICS_LIVE, TOPIC_ROWS, shownTokens, topicData, topicOf, topicPicks } from '../../lib/topics';
+import { officialBrand } from '../../lib/official';
 import { authKindLabel, label, num, tokens } from '../../lib/format';
 
-// One page for a job: the servers for it that answer, the ones with the most GitHub stars first (src/lib/topics.ts).
+// One page for a job: the servers for it that answer, the makers' own first, then the most GitHub stars (src/lib/topics.ts).
 // The rows change once a day.
 const topic = topicOf(Astro.params.slug);
 if (!topic) return new Response('Not found', { status: 404 });
@@ -13,14 +14,22 @@ const { rows, day } = await topicData(topic);
 const titleOf = (r: (typeof rows)[number]) => r.title?.trim() || r.name;
 const access = (r: (typeof rows)[number]) =>
   r.status === 'auth' ? `sign-in: ${authKindLabel(r.auth_kind)}` : r.status === 'payment' ? 'paid (HTTP 402)' : r.transport === 'stdio' ? 'local package' : 'no sign-in';
-const counted = rows.filter((r) => r.status === 'ok' && shownTokens(r) != null && (r.tool_count ?? 0) > 0);
-const top = rows.find((r) => r.stars != null);
-const lightest = [...counted].sort((a, b) => shownTokens(a)! - shownTokens(b)!)[0];
-const heaviest = [...counted].sort((a, b) => shownTokens(b)! - shownTokens(a)!)[0];
+const { official, starred: top, lightest, heaviest } = topicPicks(topic, rows);
 const gated = rows.filter((r) => r.status !== 'ok').length;
 const cost = (r: (typeof rows)[number]) => `${num(shownTokens(r))} tokens${r.claude_tokens != null ? '' : ' (estimate)'}`;
 
+const spend = (r: (typeof rows)[number]) => (r.status === 'ok' && shownTokens(r) != null ? `${num(r.tool_count)} ${r.tool_count === 1 ? 'tool' : 'tools'}, ${cost(r)}` : access(r));
+const picks = [
+  ...official.map((r) => ({ what: `From the maker: ${officialBrand(r.name)}`, r, why: spend(r) })),
+  top && { what: 'Most GitHub stars', r: top, why: `${num(top.stars)} stars for its repository; ${spend(top)}` },
+  lightest && { what: 'Fewest context tokens', r: lightest, why: spend(lightest) }
+].filter((p): p is { what: string; r: (typeof rows)[number]; why: string } => !!p);
+
 const faq = [
+  topic.brands && official.length > 0 && {
+    q: `Is there an official MCP server for ${topic.name}?`,
+    a: `Yes. ${official.map((r) => `${officialBrand(r.name)} publishes ${r.name} (${spend(r)})`).join('. ')}. Checked on ${day}.`
+  },
   top && {
     q: `Which MCP server for ${topic.name} has the most GitHub stars?`,
     a: `${titleOf(top)} (${top.name}): the repository that its registry entry names has ${num(top.stars)} stars.${top.status === 'ok' && shownTokens(top) != null ? ` Its ${num(top.tool_count)} tools cost ${cost(top)} of context.` : ''} Checked on ${day}.`
@@ -49,9 +58,18 @@ const description = `The MCP servers for ${topic.name} in the official registry 
   <p class="kicker">mcp servers by job</p>
   <h1 class="poster">MCP servers for {topic.name}</h1>
   <p class="lede">
-    The servers in the official MCP registry whose entry names {topic.name}, and that answered at their last check. The ones with the most GitHub stars are first.
+    The servers in the official MCP registry whose entry names {topic.name}, and that answered at their last check. {official.length > 0 ? 'The server of the maker is first, then the ones with the most GitHub stars.' : 'The ones with the most GitHub stars are first.'}
     For each one: if it runs, how a client signs in, how many tools it has, and how many context tokens those tools cost.
   </p>
+
+  {picks.length > 1 && (
+    <section class="panel" aria-labelledby="picks-h">
+      <h2 id="picks-h" class="panel-title">Where to start</h2>
+      <dl class="facts answers">
+        {picks.map((p) => <><dt>{p.what}</dt><dd><a href={`/s/${p.r.name}`} class="break">{titleOf(p.r)}</a> <span class="muted">({p.why})</span></dd></>)}
+      </dl>
+    </section>
+  )}
 
   <section class="panel" aria-labelledby="list-h">
     <h2 id="list-h" class="panel-title">The servers <small>checked {day}</small></h2>
@@ -64,7 +82,7 @@ const description = `The MCP servers for ${topic.name} in the official registry 
             {rows.map((r) => (
               <tr>
                 <td>
-                  <a href={`/s/${r.name}`} class="break">{titleOf(r)}</a>
+                  <a href={`/s/${r.name}`} class="break">{titleOf(r)}</a>{official.includes(r) && <> <span class="tag">official</span></>}
                   <br /><span class="faint mono small break">{r.name}</span>
                 </td>
                 <td class="n">{r.stars != null ? num(r.stars) : <span class="faint">no count</span>}</td>
@@ -93,7 +111,8 @@ const description = `The MCP servers for ${topic.name} in the official registry 
     <h2 id="read-h" class="panel-title">How to read this</h2>
     <dl class="facts">
       <dt>Which servers</dt><dd>An entry is here when its title or its description names {topic.name}. The board does not judge what a server does with it. A server that did not answer at its last check is not here: its own page says why.</dd>
-      <dt>Stars</dt><dd>The GitHub stars of the repository that the registry entry names, read once a week. They are a sign of use, not of quality. The servers of one repository have the same count, so the page shows two of them at most. “no count”: the entry names no GitHub repository.</dd>
+      {official.length > 0 && <><dt>Official</dt><dd>The maker of the product publishes the server: the namespace of the entry is the maker's own domain or GitHub organization. We keep this list by hand. It says who publishes the server, not that the server is better.</dd></>}
+      <dt>Stars</dt><dd>The GitHub stars of the repository that the registry entry names, read once a week. They are a sign of use, not of quality, and they count for the whole repository: a small server in a big project has the stars of the project. The servers of one repository have the same count, so the page shows two of them at most. “no count”: the entry names no GitHub repository.</dd>
       <dt>Tokens</dt><dd>What the tool definitions of the server take from the context window before the first prompt, as Claude counts them. “est.” is an estimate with the o200k_base tokenizer. A server that needs sign-in has no count: the board cannot list its tools.</dd>
       <dt>Access</dt><dd>What the server asked for when the board called it with no credentials. <a href="/methodology">How the board measures</a>.</dd>
     </dl>

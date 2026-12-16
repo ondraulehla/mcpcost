@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { OFFICIAL } from './official';
 
 /**
  * Pages by job: "MCP servers for Postgres". One page for each job in a fixed list, with the servers for that job that
@@ -19,23 +20,25 @@ export interface Topic {
   name: string;
   /** Words or phrases of three characters or more. A server is for the job when its title or description has one. */
   words: string[];
+  /** The products of the job whose makers publish a server of their own (brands of OFFICIAL). Those servers are first on the page. */
+  brands?: string[];
 }
 
 export const TOPICS: Topic[] = [
   { slug: 'postgres', name: 'Postgres', words: ['postgres', 'postgresql'] },
   { slug: 'mysql', name: 'MySQL', words: ['mysql', 'mariadb'] },
   { slug: 'sqlite', name: 'SQLite', words: ['sqlite'] },
-  { slug: 'mongodb', name: 'MongoDB', words: ['mongodb', 'mongo'] },
-  { slug: 'redis', name: 'Redis', words: ['redis'] },
-  { slug: 'github', name: 'GitHub', words: ['github'] },
-  { slug: 'gitlab', name: 'GitLab', words: ['gitlab'] },
+  { slug: 'mongodb', name: 'MongoDB', words: ['mongodb', 'mongo'], brands: ['MongoDB'] },
+  { slug: 'redis', name: 'Redis', words: ['redis'], brands: ['Redis'] },
+  { slug: 'github', name: 'GitHub', words: ['github'], brands: ['GitHub'] },
+  { slug: 'gitlab', name: 'GitLab', words: ['gitlab'], brands: ['GitLab'] },
   { slug: 'slack', name: 'Slack', words: ['slack'] },
   { slug: 'discord', name: 'Discord', words: ['discord'] },
   { slug: 'telegram', name: 'Telegram', words: ['telegram'] },
-  { slug: 'notion', name: 'Notion', words: ['notion'] },
+  { slug: 'notion', name: 'Notion', words: ['notion'], brands: ['Notion'] },
   { slug: 'obsidian', name: 'Obsidian', words: ['obsidian'] },
-  { slug: 'jira', name: 'Jira', words: ['jira'] },
-  { slug: 'linear', name: 'Linear', words: ['linear.app', 'linear issues', 'linear issue', 'linear mcp', 'for linear'] },
+  { slug: 'jira', name: 'Jira', words: ['jira'], brands: ['Atlassian'] },
+  { slug: 'linear', name: 'Linear', words: ['linear.app', 'linear issues', 'linear issue', 'linear mcp', 'linear workspace', 'linear projects', 'linear tickets', 'linear teams'], brands: ['Linear'] },
   { slug: 'google-drive', name: 'Google Drive', words: ['google drive', 'gdrive'] },
   { slug: 'gmail', name: 'Gmail', words: ['gmail'] },
   { slug: 'google-calendar', name: 'Google Calendar', words: ['google calendar'] },
@@ -45,21 +48,21 @@ export const TOPICS: Topic[] = [
   { slug: 'web-scraping', name: 'web scraping', words: ['scraping', 'scraper', 'web scrape', 'crawler'] },
   { slug: 'filesystem', name: 'files', words: ['filesystem', 'file system', 'local files'] },
   { slug: 'memory', name: 'memory', words: ['memory', 'knowledge graph'] },
-  { slug: 'docs', name: 'documentation', words: ['documentation', 'docs search', 'api docs'] },
+  { slug: 'docs', name: 'documentation', words: ['documentation', 'docs search', 'api docs', 'up-to-date docs', 'library docs'] },
   { slug: 'docker', name: 'Docker', words: ['docker'] },
   { slug: 'kubernetes', name: 'Kubernetes', words: ['kubernetes', 'k8s', 'kubectl'] },
-  { slug: 'aws', name: 'AWS', words: ['aws', 'amazon web services'] },
-  { slug: 'cloudflare', name: 'Cloudflare', words: ['cloudflare'] },
-  { slug: 'terraform', name: 'Terraform', words: ['terraform'] },
-  { slug: 'sentry', name: 'Sentry', words: ['sentry'] },
-  { slug: 'stripe', name: 'Stripe', words: ['stripe'] },
+  { slug: 'aws', name: 'AWS', words: ['aws', 'amazon web services'], brands: ['AWS'] },
+  { slug: 'cloudflare', name: 'Cloudflare', words: ['cloudflare'], brands: ['Cloudflare'] },
+  { slug: 'terraform', name: 'Terraform', words: ['terraform'], brands: ['Terraform'] },
+  { slug: 'sentry', name: 'Sentry', words: ['sentry'], brands: ['Sentry'] },
+  { slug: 'stripe', name: 'Stripe', words: ['stripe'], brands: ['Stripe'] },
   { slug: 'shopify', name: 'Shopify', words: ['shopify'] },
-  { slug: 'figma', name: 'Figma', words: ['figma'] },
+  { slug: 'figma', name: 'Figma', words: ['figma'], brands: ['Figma'] },
   { slug: 'pdf', name: 'PDF files', words: ['pdf'] },
   { slug: 'spreadsheets', name: 'spreadsheets', words: ['excel', 'spreadsheet', 'google sheets'] },
   { slug: 'youtube', name: 'YouTube', words: ['youtube'] },
   { slug: 'weather', name: 'weather', words: ['weather'] },
-  { slug: 'maps', name: 'maps', words: ['google maps', 'openstreetmap', 'geocoding', 'maps api'] },
+  { slug: 'maps', name: 'maps', words: ['google maps', 'openstreetmap', 'geocoding', 'maps api'], brands: ['Google Maps', 'Mapbox'] },
   { slug: 'stocks', name: 'stock market data', words: ['stock market', 'stock prices', 'stock data', 'equities'] },
   { slug: 'crypto', name: 'crypto', words: ['crypto', 'cryptocurrency', 'bitcoin', 'ethereum'] },
   { slug: 'images', name: 'image generation', words: ['image generation', 'generate images', 'text-to-image', 'text to image'] },
@@ -131,18 +134,53 @@ export function pickRows(topic: Topic, candidates: TopicRow[], limit = TOPIC_ROW
   return out;
 }
 
+/** The registry names of the makers' own servers for a job. */
+export const officialNames = (topic: Topic): string[] => (topic.brands ?? []).flatMap((b) => OFFICIAL.find((o) => o.brand === b)?.names ?? []);
+
+/** The makers' own servers first, in the order of the list, then the rows of the search without them. */
+export function withOfficial(topic: Topic, official: TopicRow[], candidates: TopicRow[]): TopicRow[] {
+  const names = officialNames(topic);
+  const first = names.map((n) => official.find((r) => r.name === n)).filter((r): r is TopicRow => !!r);
+  return [...first, ...pickRows(topic, candidates.filter((r) => !names.includes(r.name)), TOPIC_ROWS - first.length)];
+}
+
+export interface TopicPicks {
+  official: TopicRow[];
+  /** The most GitHub stars. */
+  starred?: TopicRow;
+  /** The fewest context tokens, of the servers that listed their tools. */
+  lightest?: TopicRow;
+  heaviest?: TopicRow;
+}
+
+/** The short answer of a page: which server to look at first, by three different measures. */
+export function topicPicks(topic: Topic, rows: TopicRow[]): TopicPicks {
+  const names = officialNames(topic);
+  const most = (list: TopicRow[], of: (r: TopicRow) => number | null | undefined): TopicRow | undefined =>
+    list.reduce<TopicRow | undefined>((best, r) => ((of(r) ?? -1) > (best ? (of(best) ?? -1) : -1) ? r : best), undefined);
+  const counted = rows.filter((r) => r.status === 'ok' && shownTokens(r) != null && (r.tool_count ?? 0) > 0);
+  return {
+    official: rows.filter((r) => names.includes(r.name)),
+    starred: most(rows, (r) => r.stars || null),
+    lightest: most(counted, (r) => 1e9 - shownTokens(r)!),
+    heaviest: most(counted, shownTokens)
+  };
+}
+
 export interface TopicData {
   rows: TopicRow[];
   /** The day of the data, UTC. */
   day: string;
 }
 
-/** One read: the candidates of a job, the servers with the most stars first, then the ones with the most tools. */
+const ROW_COLUMNS = ['name', 'title', 'description', 'host', 'transport', 'status', 'auth_kind', 'tool_count', 'claude_tokens', 'tools_tokens', 'stars', 'repo'].map((c) => `servers.${c}`).join(', ');
+
+/** The makers' own servers by name, and the candidates of the job: the servers with the most stars first, then the ones with the most tools. */
 async function readTopic(db: D1Database, topic: Topic): Promise<TopicRow[]> {
-  const { results } = await db
+  const names = officialNames(topic);
+  const search = db
     .prepare(
-      `SELECT servers.name, servers.title, servers.description, servers.host, servers.transport, servers.status, servers.auth_kind,
-          servers.tool_count, servers.claude_tokens, servers.tools_tokens, servers.stars, servers.repo
+      `SELECT ${ROW_COLUMNS}
         FROM (SELECT rowid AS match_rowid FROM servers_fts WHERE servers_fts MATCH ? LIMIT 6000) AS m
         CROSS JOIN servers ON servers.rowid = m.match_rowid
         WHERE servers.status IN ${USABLE}
@@ -151,12 +189,15 @@ async function readTopic(db: D1Database, topic: Topic): Promise<TopicRow[]> {
     )
     .bind(topicMatch(topic), CANDIDATES)
     .all<TopicRow>();
-  return pickRows(topic, results);
+  const official = names.length
+    ? db.prepare(`SELECT ${ROW_COLUMNS} FROM servers WHERE name IN (${names.map(() => '?').join(',')}) AND status IN ${USABLE}`).bind(...names).all<TopicRow>()
+    : undefined;
+  return withOfficial(topic, (await official)?.results ?? [], (await search).results);
 }
 
 const memo = new Map<string, TopicData>();
 /** Never a page: only the key of a day's data in the edge cache. */
-const dataKey = (slug: string, day: string) => new Request(`https://mcpcost.ulehla.dev/__data/topic/${slug}/${day}`, { method: 'GET' });
+const dataKey = (slug: string, day: string) => new Request(`https://mcpcost.ulehla.dev/__data/topic-2/${slug}/${day}`, { method: 'GET' });
 
 /**
  * The rows of a job. The search is read once for a UTC day and kept in the isolate and in the edge cache, as the
