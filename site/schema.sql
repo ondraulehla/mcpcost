@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS servers (
   run_line TEXT,
   -- GitHub stars of the repository that the entry names. See migrations/016-stars.sql.
   stars INTEGER,
+  -- npm downloads of the last seven days of the package that the entry names. See migrations/017-npm-downloads.sql.
+  npm_downloads INTEGER,
   -- The version of the registry entry that was probed. See migrations/011-failing-since-version.sql.
   version TEXT,
   probed_at TEXT NOT NULL,

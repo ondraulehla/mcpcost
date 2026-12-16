@@ -140,6 +140,17 @@
               ],
               "description": "GitHub stars of the repository that the registry entry names: a sign of how many people use the server. Several servers of one repository have the same count. Null when the entry names no GitHub repository or the count is not read yet"
             },
+            "npmDownloads": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "npm downloads of the last seven days for the package that the entry names, machines included: a sign of use for one package, where stars count for a whole repository. A package that is more than an MCP server (firebase-tools, snyk) has the downloads of the whole tool. Null when the entry names no npm package or the count is not read yet"
+            },
             "page": {
               "type": "string",
               "description": "The server's page on the board"
@@ -421,7 +432,7 @@
       {
         "name": "search_servers",
         "title": "Search the registry board",
-        "description": "Finds servers on the board by words in their name, title, description or host, with optional filters, sorted by exact Claude token cost (highest first) by default. A word matches as a prefix, so one search for postgres also finds postgresql: do not send a second search for a longer form of the same word. With no query and no filter it ranks the whole board, so page 1 is the most expensive servers in the registry and sort=claude-asc the cheapest. A cheapest-first sort leaves out the servers that list no tools. A row of a server that needs sign-in has no count of its own; fromPackage then gives the count of the package of its publisher when the board has one. Use it to discover servers or to rank them by cost; use lookup_server once you have a name, compare_servers for a few side by side, registry_summary for the totals. Returns up to 20 servers per page with name, host, status, tool count, tokens and stars. The cheapest server for a job is often one that few people use: to find the servers that people use, search with sort=stars, and weigh the stars with the cost before you name a server. When the query names a product whose maker publishes a server of its own (Notion, Linear, GitHub, Stripe and some forty more), official has that server on the first page, whatever the sort: name it first, since a list by stars or by cost often leaves it out. Page numbers go to 20; after that pass the `next` value of the previous answer as `cursor`. Sorting by the estimate, latency, protocol, registry date or stars needs a query or a small status; on a bigger list the answer keeps the token order and says so in `sort`.",
+        "description": "Finds servers on the board by words in their name, title, description or host, with optional filters, sorted by exact Claude token cost (highest first) by default. A word matches as a prefix, so one search for postgres also finds postgresql: do not send a second search for a longer form of the same word. With no query and no filter it ranks the whole board, so page 1 is the most expensive servers in the registry and sort=claude-asc the cheapest. A cheapest-first sort leaves out the servers that list no tools. A row of a server that needs sign-in has no count of its own; fromPackage then gives the count of the package of its publisher when the board has one. Use it to discover servers or to rank them by cost; use lookup_server once you have a name, compare_servers for a few side by side, registry_summary for the totals. Returns up to 20 servers per page with name, host, status, tool count, tokens, stars and npm downloads. The cheapest server for a job is often one that few people use: to find the servers that people use, search with sort=stars, and weigh the stars with the cost before you name a server. When the query names a product whose maker publishes a server of its own (Notion, Linear, GitHub, Stripe and some forty more), official has that server on the first page, whatever the sort: name it first, since a list by stars or by cost often leaves it out. Page numbers go to 20; after that pass the `next` value of the previous answer as `cursor`. Sorting by the estimate, latency, protocol, registry date, stars or downloads needs a query or a small status; on a bigger list the answer keeps the token order and says so in `sort`.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -461,9 +472,10 @@
                 "host",
                 "host-desc",
                 "updated",
-                "stars"
+                "stars",
+                "downloads"
               ],
-              "description": "claude = exact Claude tokens, highest first (default); claude-asc = lowest first, servers with no tools left out; tokens = the o200k_base estimate; tools = tool count; latency = initialize time; name; updated = registry date; stars = GitHub stars of the repository, most first, with a query only"
+              "description": "claude = exact Claude tokens, highest first (default); claude-asc = lowest first, servers with no tools left out; tokens = the o200k_base estimate; tools = tool count; latency = initialize time; name; updated = registry date; stars = GitHub stars of the repository, most first, with a query only; downloads = npm downloads of the last seven days, most first, with a query only"
             },
             "page": {
               "type": "integer",
@@ -585,6 +597,17 @@
                     ],
                     "description": "GitHub stars of the repository that the registry entry names: a sign of how many people use the server. Several servers of one repository have the same count. Null when the entry names no GitHub repository or the count is not read yet"
                   },
+                  "npmDownloads": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "npm downloads of the last seven days for the package that the entry names, machines included: a sign of use for one package, where stars count for a whole repository. A package that is more than an MCP server (firebase-tools, snyk) has the downloads of the whole tool. Null when the entry names no npm package or the count is not read yet"
+                  },
                   "page": {
                     "type": "string",
                     "description": "The server's page on the board"
@@ -672,6 +695,9 @@
                   },
                   "stars": {
                     "$ref": "#/properties/servers/items/properties/stars"
+                  },
+                  "npmDownloads": {
+                    "$ref": "#/properties/servers/items/properties/npmDownloads"
                   },
                   "page": {
                     "$ref": "#/properties/servers/items/properties/page"

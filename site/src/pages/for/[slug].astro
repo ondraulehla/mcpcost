@@ -11,10 +11,10 @@ if (!topic) return new Response('Not found', { status: 404 });
 Astro.response.headers.set('cache-control', 'public, max-age=3600, s-maxage=86400');
 const { rows, day } = await topicData(topic);
 
-const titleOf = (r: (typeof rows)[number]) => r.title?.trim() || r.name;
+const titleOf = (r: (typeof rows)[number]) => r.title?.trim() || officialBrand(r.name) || r.name;
 const access = (r: (typeof rows)[number]) =>
   r.status === 'auth' ? `sign-in: ${authKindLabel(r.auth_kind)}` : r.status === 'payment' ? 'paid (HTTP 402)' : r.transport === 'stdio' ? 'local package' : 'no sign-in';
-const { official, starred: top, lightest, heaviest } = topicPicks(topic, rows);
+const { official, starred: top, downloaded, lightest, heaviest } = topicPicks(topic, rows);
 const gated = rows.filter((r) => r.status !== 'ok').length;
 const cost = (r: (typeof rows)[number]) => `${num(shownTokens(r))} tokens${r.claude_tokens != null ? '' : ' (estimate)'}`;
 
@@ -22,6 +22,7 @@ const spend = (r: (typeof rows)[number]) => (r.status === 'ok' && shownTokens(r)
 const picks = [
   ...official.map((r) => ({ what: `From the maker: ${officialBrand(r.name)}`, r, why: spend(r) })),
   top && { what: 'Most GitHub stars', r: top, why: `${num(top.stars)} stars for its repository; ${spend(top)}` },
+  downloaded && { what: 'Most npm downloads', r: downloaded, why: `${num(downloaded.npm_downloads)} in seven days; ${spend(downloaded)}` },
   lightest && { what: 'Fewest context tokens', r: lightest, why: spend(lightest) }
 ].filter((p): p is { what: string; r: (typeof rows)[number]; why: string } => !!p);
 
@@ -77,7 +78,7 @@ const description = `The MCP servers for ${topic.name} in the official registry 
     {rows.length > 0 && (
       <div class="scroll">
         <table class="topic">
-          <thead><tr><th>Server</th><th class="n">Stars</th><th>Access</th><th class="n">Tools</th><th class="n">Tokens</th></tr></thead>
+          <thead><tr><th>Server</th><th class="n">Stars</th>{downloaded && <th class="n">npm / week</th>}<th>Access</th><th class="n">Tools</th><th class="n">Tokens</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr>
@@ -86,6 +87,7 @@ const description = `The MCP servers for ${topic.name} in the official registry 
                   <br /><span class="faint mono small break">{r.name}</span>
                 </td>
                 <td class="n">{r.stars != null ? num(r.stars) : <span class="faint">no count</span>}</td>
+                {downloaded && <td class="n">{r.npm_downloads != null ? num(r.npm_downloads) : <span class="faint">no count</span>}</td>}
                 <td>{r.status === 'ok' ? access(r) : <span class="tag gated">{label(r.status)}</span>}{r.status === 'auth' && <><br /><span class="faint small">{authKindLabel(r.auth_kind)}</span></>}</td>
                 <td class="n">{r.tool_count != null ? num(r.tool_count) : <span class="faint">not listed</span>}</td>
                 <td class="n">{shownTokens(r) != null ? <>{tokens(shownTokens(r))}{r.claude_tokens == null && <span class="faint"> est.</span>}</> : <span class="faint">not counted</span>}</td>
@@ -113,6 +115,7 @@ const description = `The MCP servers for ${topic.name} in the official registry 
       <dt>Which servers</dt><dd>An entry is here when its title or its description names {topic.name}. The board does not judge what a server does with it. A server that did not answer at its last check is not here: its own page says why.</dd>
       {official.length > 0 && <><dt>Official</dt><dd>The maker of the product publishes the server: the namespace of the entry is the maker's own domain or GitHub organization. We keep this list by hand. It says who publishes the server, not that the server is better.</dd></>}
       <dt>Stars</dt><dd>The GitHub stars of the repository that the registry entry names, read once a week. They are a sign of use, not of quality, and they count for the whole repository: a small server in a big project has the stars of the project. The servers of one repository have the same count, so the page shows two of them at most. “no count”: the entry names no GitHub repository.</dd>
+      {downloaded && <><dt>npm / week</dt><dd>The npm downloads of the last seven days for the package that the entry names. The count is for one package, not for a repository. Machines are in it, and a package that is more than an MCP server has the downloads of the whole tool. “no count”: the entry names no npm package, or the board has not read it yet.</dd></>}
       <dt>Tokens</dt><dd>What the tool definitions of the server take from the context window before the first prompt, as Claude counts them. “est.” is an estimate with the o200k_base tokenizer. A server that needs sign-in has no count: the board cannot list its tools.</dd>
       <dt>Access</dt><dd>What the server asked for when the board called it with no credentials. <a href="/methodology">How the board measures</a>.</dd>
     </dl>

@@ -44,6 +44,8 @@ export const GET: APIRoute = async ({ params, site }) => {
       toolCount: server.tool_count,
       // GitHub stars of the repository that the entry names; null when it names none or the count is not read yet.
       stars: server.stars ?? null,
+      // npm downloads of the last seven days of the package that the entry names.
+      npmDownloads: server.npm_downloads ?? null,
       claudeTokens: server.claude_tokens,
       claudeTokensClaudeCode: server.claude_tokens_cc,
       claudeModel: server.claude_model,

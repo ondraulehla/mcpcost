@@ -103,6 +103,9 @@ describe('the data of a job from the board', () => {
     expect(rows.map((r) => r.name)).toEqual(['app.linear/linear', 'io.github.a/linear-mcp', 'io.github.b/linear-mini']);
     const picks = topicPicks(linear, rows);
     expect([picks.official.map((r) => r.name), picks.starred?.name, picks.lightest?.name, picks.heaviest?.name]).toEqual([['app.linear/linear'], 'io.github.a/linear-mcp', 'io.github.b/linear-mini', 'io.github.a/linear-mcp']);
+    expect(picks.downloaded).toBeUndefined();
+    db.sql.exec("UPDATE servers SET npm_downloads = 50 WHERE name = 'io.github.b/linear-mini'");
+    expect(topicPicks(linear, (await topicData(linear, db.d1)).rows).downloaded?.name).toBe('io.github.b/linear-mini');
     db.sql.exec("UPDATE servers SET status = 'dns' WHERE name = 'app.linear/linear'");
     expect((await topicData(linear, db.d1)).rows[0].name).toBe('io.github.a/linear-mcp');
   });

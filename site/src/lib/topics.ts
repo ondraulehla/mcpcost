@@ -102,6 +102,7 @@ export interface TopicRow {
   claude_tokens: number | null;
   tools_tokens: number | null;
   stars: number | null;
+  npm_downloads?: number | null;
   repo: string | null;
 }
 
@@ -148,6 +149,8 @@ export interface TopicPicks {
   official: TopicRow[];
   /** The most GitHub stars. */
   starred?: TopicRow;
+  /** The most npm downloads in seven days. */
+  downloaded?: TopicRow;
   /** The fewest context tokens, of the servers that listed their tools. */
   lightest?: TopicRow;
   heaviest?: TopicRow;
@@ -162,6 +165,7 @@ export function topicPicks(topic: Topic, rows: TopicRow[]): TopicPicks {
   return {
     official: rows.filter((r) => names.includes(r.name)),
     starred: most(rows, (r) => r.stars || null),
+    downloaded: most(rows, (r) => r.npm_downloads || null),
     lightest: most(counted, (r) => 1e9 - shownTokens(r)!),
     heaviest: most(counted, shownTokens)
   };
@@ -173,7 +177,7 @@ export interface TopicData {
   day: string;
 }
 
-const ROW_COLUMNS = ['name', 'title', 'description', 'host', 'transport', 'status', 'auth_kind', 'tool_count', 'claude_tokens', 'tools_tokens', 'stars', 'repo'].map((c) => `servers.${c}`).join(', ');
+const ROW_COLUMNS = ['name', 'title', 'description', 'host', 'transport', 'status', 'auth_kind', 'tool_count', 'claude_tokens', 'tools_tokens', 'stars', 'npm_downloads', 'repo'].map((c) => `servers.${c}`).join(', ');
 
 /** The makers' own servers by name, and the candidates of the job: the servers with the most stars first, then the ones with the most tools. */
 async function readTopic(db: D1Database, topic: Topic): Promise<TopicRow[]> {
@@ -197,7 +201,7 @@ async function readTopic(db: D1Database, topic: Topic): Promise<TopicRow[]> {
 
 const memo = new Map<string, TopicData>();
 /** Never a page: only the key of a day's data in the edge cache. */
-const dataKey = (slug: string, day: string) => new Request(`https://mcpcost.ulehla.dev/__data/topic-2/${slug}/${day}`, { method: 'GET' });
+const dataKey = (slug: string, day: string) => new Request(`https://mcpcost.ulehla.dev/__data/topic-3/${slug}/${day}`, { method: 'GET' });
 
 /**
  * The rows of a job. The search is read once for a UTC day and kept in the isolate and in the edge cache, as the

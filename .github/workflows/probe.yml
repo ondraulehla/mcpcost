@@ -69,6 +69,11 @@ jobs:
             if gh run download "$id" --name "stars-$id" --dir data/cache 2>/dev/null; then echo "stars from run $id"; break; fi
           done
           t=$(find data/cache -name stars.json | head -1); test -n "$t" && { [ "$t" = data/cache/stars.json ] || cp "$t" data/cache/stars.json; } || echo "::notice::No stars yet."
+          # The npm downloads that earlier runs read (probe/fetch-downloads.ts).
+          for id in $(gh run list --workflow "Daily probe" --limit 10 --json databaseId -q '.[].databaseId'); do
+            if gh run download "$id" --name "downloads-$id" --dir data/cache 2>/dev/null; then echo "downloads from run $id"; break; fi
+          done
+          n=$(find data/cache -name downloads.json | head -1); test -n "$n" && { [ "$n" = data/cache/downloads.json ] || cp "$n" data/cache/downloads.json; } || echo "::notice::No downloads yet."
       - name: Load the credentials for servers that need auth
         # Stored in the D1 table "credentials" by probe/credentials-sync.ts; see the README, "Servers that need auth".
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
@@ -155,6 +160,22 @@ jobs:
           name: stars-${{ github.run_id }}
           path: data/cache/stars.json
           retention-days: 30
+      - name: Read the npm downloads of the packages that entries name
+        # npm takes some 45 requests a minute, and a package with a scope needs its own: 600 of them, about 15 minutes.
+        # The step never fails the run: the board keeps the counts it has.
+        if: ${{ inputs.sample == '' }}
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          prev=""; [ -f data/previous/servers.json ] && prev="--previous data/previous/servers.json"
+          node --import tsx probe/fetch-downloads.ts --registry data/raw/registry-latest.json --cache data/cache/downloads.json $prev
+      - name: Keep the downloads as a cache
+        if: ${{ inputs.sample == '' && hashFiles('data/cache/downloads.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: downloads-${{ github.run_id }}
+          path: data/cache/downloads.json
+          retention-days: 30
       - name: Build the site data and the D1 import
         # A sample run (a test of the key or the probe) ends here: its data are not imported, and build-data would
         # refuse 50 servers against 16 000 alive last time as a broken run and paint the whole run red.
@@ -163,6 +184,7 @@ jobs:
           stdio=""; [ -f data/stdio/stdio-run.json ] && stdio="--stdio data/stdio/stdio-run.json"
           d1=""; [ -s data/previous/d1-status.json ] && d1="--d1-status data/previous/d1-status.json"
           stars=""; [ -s data/cache/stars.json ] && stars="--stars data/cache/stars.json"
+          [ -s data/cache/downloads.json ] && stars="$stars --downloads data/cache/downloads.json"
           if [ -f data/previous/servers.json ]; then
             node --import tsx probe/build-data.ts --in data/raw/probe-run.json --out data/latest --previous data/previous/servers.json $stdio $d1 $stars
           else
@@ -219,7 +241,8 @@ jobs:
           if [ "$(has listed_in)" = "0" ]; then npx wrangler d1 execute mcp-pulse --remote --file=migrations/013-listed-in.sql; echo "migration 013 applied"; fi
           if [ "$(has bundle)" = "0" ]; then npx wrangler d1 execute mcp-pulse --remote --file=migrations/014-bundle.sql; echo "migration 014 applied"; fi
           if [ "$(has run_line)" = "0" ]; then npx wrangler d1 execute mcp-pulse --remote --file=migrations/015-run-line.sql; echo "migration 015 applied"; fi
-          if [ "$(has stars)" = "0" ]; then npx wrangler d1 execute mcp-pulse --remote --file=migrations/016-stars.sql; echo "migration 016 applied"; fi
+          if [ "$(has stars)" = "0" ]; then npx wrangler d1 execute mcp-pulse --remote --fi
+          if [ "$(has npm_downloads)" = "0" ]; then npx wrangler d1 execute mcp-pulse --remote --file=migrations/016-stars.sql; echo "migration 016 applied"; fi
           idx=$(npx wrangler d1 execute mcp-pulse --remote --json --command "SELECT count(*) AS n FROM sqlite_master WHERE type='index' AND name='servers_init_name'" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s)[0].results[0].n))')
           if [ "$idx" != "0" ]; then npx wrangler d1 execute mcp-pulse --remote --file=migrations/006-fewer-indexes.sql; echo "migration 006 applied"; fi
       - name: Import into D1

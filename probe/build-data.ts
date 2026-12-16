@@ -17,6 +17,7 @@ import { downChange, failingSinceOf, NOT_AN_ENTRY } from './rows.js';
 import { LISTED_META, type Listing } from './sources.js';
 import { BUNDLE_META, type Bundle } from './bundles.js';
 import { FASTMCP_MOVED, runLine } from './stdio-classify.js';
+import { npmPackageOf, type DownloadsCache } from './downloads.js';
 import { firstCounts, repoKey, type StarsCache } from './stars.js';
 import type { ProbeResult, RegistryEntry } from '../packages/mcpcost/src/index.js';
 
@@ -46,6 +47,9 @@ const { values: args } = parseArgs({
     stdio: { type: 'string' },
     /** The GitHub stars of the repositories that entries name, from probe/fetch-stars.ts. */
     stars: { type: 'string' },
+    /** The npm downloads of the packages that entries name, from probe/fetch-downloads.ts. */
+    downloads: { type: 'string' },
+    'downloads-new-max': { type: 'string', default: '8000' },
     /** At most this many rows get their first count of stars in one run (firstCounts in stars.ts). */
     'stars-new-max': { type: 'string', default: '15000' },
     /** A dump of the board (name, status, failing_since) from D1: where failing_since comes from before servers.json has it. */
@@ -107,6 +111,8 @@ export interface ServerRow {
   runLine?: string;
   /** GitHub stars of the repository that the entry names, from probe/fetch-stars.ts. Not set when the entry names none, GitHub has none, or the count is not read yet. */
   stars?: number;
+  /** npm downloads of the last seven days for the package that the entry names, from probe/fetch-downloads.ts. Not set when it names none, or the count is not read yet. */
+  npmDownloads?: number;
   /** The version of the registry entry that was probed (the latest one). */
   version?: string;
   probedAt: string;
@@ -304,6 +310,25 @@ for (const r of rows) {
   }
 }
 if (starsWanted.size) console.error(`stars: ${starsWanted.size} rows have a count, ${starsFirst.size} get it for the first time in this run, ${starsHeld} wait for a later run`);
+// The npm downloads, by the same rules: a lost cache keeps the count of the run before, and the first counts are limited.
+{
+  const cache: DownloadsCache = args.downloads && existsSync(args.downloads) ? JSON.parse(await readFile(args.downloads, 'utf8')) : {};
+  const before = new Map(previousForCarry.map((r) => [r.name, r.npmDownloads]));
+  const wanted = new Map<string, number>();
+  for (const r of rows) {
+    const pkg = npmPackageOf(r.url, registry.get(r.name)?.packages);
+    const have = pkg ? cache[pkg] : undefined;
+    const n = !pkg ? undefined : have ? (have.n ?? undefined) : before.get(r.name);
+    if (n != null) wanted.set(r.name, n);
+  }
+  const first = firstCounts([...wanted].filter(([name]) => before.get(name) == null).map(([name, n]) => ({ name, stars: n })), Number(args['downloads-new-max']));
+  for (const r of rows) {
+    const n = wanted.get(r.name);
+    if (n != null && (before.get(r.name) != null || first.has(r.name))) r.npmDownloads = n;
+    else delete r.npmDownloads;
+  }
+  if (wanted.size) console.error(`downloads: ${wanted.size} rows have a count, ${first.size} get it for the first time in this run`);
+}
 // One row per entry: the evidence check refuses a file with an entry twice, and D1 would keep only one of them.
 {
   const seen = new Set<string>();

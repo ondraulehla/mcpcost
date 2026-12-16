@@ -83,6 +83,13 @@ Astro.response.headers.set('cache-control', 'public, max-age=3600, s-maxage=8640
   </p>
   </section>
 
+  <section class="panel" aria-labelledby="downloads-h">
+    <h2 id="downloads-h" class="panel-title">npm downloads</h2>
+  <p>
+    When a registry entry names an npm package, we read the downloads of the last seven days from npm. npm limits how fast we can ask, so a count can be two to three weeks old. The count is for one package, where stars count for a whole repository. Downloads by machines are in it, and a package that is more than an MCP server (for example <code>firebase-tools</code>) has the downloads of the whole tool. PyPI packages have no count here.
+  </p>
+  </section>
+
   <section class="panel" aria-labelledby="live-check-h">
     <h2 id="live-check-h" class="panel-title">Live check</h2>
   <p>

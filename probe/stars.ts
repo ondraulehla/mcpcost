@@ -30,6 +30,11 @@ export function repoKey(url: string | undefined | null): string | undefined {
  * is maxAgeDays or more.
  */
 export function pickRepos(keys: Iterable<string>, cache: StarsCache, now: Date, opts: { max: number; maxAgeDays: number; first?: ReadonlySet<string> }): string[] {
+  return pickStale(keys, cache, now, { max: opts.max, maxAgeDays: opts.maxAgeDays, rank: new Map([...(opts.first ?? [])].map((k) => [k, 1])) });
+}
+
+/** The same for any cache with a date: the keys never read, the highest rank first, then the oldest ones. */
+export function pickStale(keys: Iterable<string>, cache: Record<string, { at: string }>, now: Date, opts: { max: number; maxAgeDays: number; rank?: ReadonlyMap<string, number> }): string[] {
   const fresh: string[] = [];
   const stale: Array<{ key: string; at: string }> = [];
   const cutoff = new Date(now.getTime() - opts.maxAgeDays * 86_400_000).toISOString();
@@ -38,7 +43,7 @@ export function pickRepos(keys: Iterable<string>, cache: StarsCache, now: Date, 
     if (!have) fresh.push(key);
     else if (have.at <= cutoff) stale.push({ key, at: have.at });
   }
-  fresh.sort((a, b) => Number(opts.first?.has(b) ?? false) - Number(opts.first?.has(a) ?? false) || a.localeCompare(b));
+  fresh.sort((a, b) => (opts.rank?.get(b) ?? 0) - (opts.rank?.get(a) ?? 0) || a.localeCompare(b));
   stale.sort((a, b) => a.at.localeCompare(b.at) || a.key.localeCompare(b.key));
   return [...fresh, ...stale.map((s) => s.key)].slice(0, Math.max(0, opts.max));
 }
