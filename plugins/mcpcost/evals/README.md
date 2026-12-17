@@ -1,6 +1,6 @@
 # Eval suite of the mcpcost plugin
 
-Six cases that tell if a change to a skill breaks it. Run them before you change `skills/` or the descriptions of the
+Seven cases that tell if a change to a skill breaks it. Run them before you change `skills/` or the descriptions of the
 tools of the MCP server.
 
 ```bash
@@ -21,6 +21,7 @@ claude plugin eval plugins/mcpcost --no-publish --runs 1 --model sonnet --max-co
 | `fix-server-is-up` | `fix-server`: the board says that the server answers, so the fault is local |
 | `pick-for-a-job` | `pick-server`: a search for a job, with real names and costs |
 | `pick-named-server` | `pick-server`: a named server, its sign-in and the cost of its package |
+| `pick-official` | `pick-server`: for a product, the server of its maker is named first |
 | `measure-context` | `measure`: the command `npx mcpcost` for a full context |
 | `control-no-mcp` | No skill and no tool for a request with no MCP server in it |
 
