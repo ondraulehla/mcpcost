@@ -1,0 +1,1234 @@
+{
+ "tools": [
+  {
+   "name": "lookup_server",
+   "title": "Look up a registry server",
+   "description": "Reads the board's latest daily probe of one server in the official MCP registry: status, how a client gets access, the exact Claude token cost of its tool definitions, tool count, latency and the most expensive tools. Instant, no connection to the server. For a server that does not connect or does not start, diagnosis gives the cause and what the user can do, and errorOutput the text of the failure. Use it when the server is in the registry; use search_servers when you do not know its name, and check_server to probe a URL that is not in the registry. A server that needs sign-in has no token count of its own on the board: fromPackage then gives the count of the publisher's own package when the board measured one, and measureYourself gives the commands for a count with your own sign-in. A name or URL that is not on the board returns isError with a short message.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "nameOrUrl": {
+      "type": "string",
+      "description": "The registry name, for example io.github.owner/name, or the server's https URL as the registry lists it, or the name of its npm or PyPI package as a config gives it to npx or uvx. The name is exact; the URL must match the registry entry."
+     }
+    },
+    "required": [
+     "nameOrUrl"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "title": "Look up a registry server"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The registry name, io.github.owner/name"
+     },
+     "title": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The title the registry gives"
+     },
+     "host": {
+      "type": "string",
+      "description": "The endpoint host"
+     },
+     "status": {
+      "type": "string",
+      "description": "ok (answered initialize and tools/list), auth (needs credentials), payment (402), needs_url (every URL in the registry has a placeholder each user fills in; not called), unprobed (an entry the probe does not run yet: an MCPB bundle, an OCI image, a NuGet or Cargo package, or nothing to connect to), not_found, protocol_error (not MCP), timeout, dns, tls, refused, server_error, rate_limited, newer_protocol, unsupported_version (rejects the protocol version the client asks for); package servers also install_failed, no_bin, needs_env, needs_args, needs_network, needs_old_sdk (starts and lists its tools only with mcp<2), crashed. A failure counts as down only after two days of failed probes (see failingSince)"
+     },
+     "toolCount": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "How many tools tools/list returned"
+     },
+     "claudeTokens": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Exact count from the Anthropic count_tokens endpoint, names as published"
+     },
+     "toolsTokens": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "o200k_base estimate over the compact JSON of the tool definitions; the exact count is about 1.9 times this at the median"
+     },
+     "protocolVersion": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The MCP protocol version the server negotiated"
+     },
+     "stars": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "GitHub stars of the repository that the registry entry names: a sign of how many people use the server. Several servers of one repository have the same count. Null when the entry names no GitHub repository or the count is not read yet"
+     },
+     "npmDownloads": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "npm downloads of the last seven days for the package that the entry names, machines included: a sign of use for one package, where stars count for a whole repository. A package that is more than an MCP server (firebase-tools, snyk) has the downloads of the whole tool. Null when the entry names no npm package or the count is not read yet"
+     },
+     "page": {
+      "type": "string",
+      "description": "The server's page on the board"
+     },
+     "url": {
+      "type": "string",
+      "description": "The endpoint the board probes"
+     },
+     "transport": {
+      "type": "string",
+      "description": "The transport with which the server answered: streamable-http, sse, or stdio for a package. A server that is listed as SSE can answer only as Streamable HTTP at the same URL: a client must then be set to HTTP, also when the URL ends with /sse"
+     },
+     "statusLabel": {
+      "type": "string",
+      "description": "The status in words, as the board shows it"
+     },
+     "httpStatus": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The HTTP status of the first response"
+     },
+     "authScheme": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The WWW-Authenticate scheme of a server that needs auth"
+     },
+     "authKind": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "How a client gets in: oauth-dcr (clients register themselves), oauth (client id from the publisher), token (a key in the Authorization header), unknown"
+     },
+     "authDocumentation": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The publisher's guide to getting access"
+     },
+     "authMetadata": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": {}
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "authorizationServers, scopesSupported, dynamicRegistration, pkce, grantTypes, from the OAuth metadata"
+     },
+     "claudeTokensClaudeCode": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The exact count with the Claude Code prefix mcp__<server>__ on each tool name"
+     },
+     "claudeModel": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The model the exact count is for"
+     },
+     "claudeError": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Why the Anthropic endpoint refused to count"
+     },
+     "failingSince": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "For a server with no valid answer: the first probe of its current run of failed probes, ISO 8601"
+     },
+     "down": {
+      "type": "boolean",
+      "description": "True when the server has failed for two days or more; a more recent failure is \"no answer\", not down"
+     },
+     "toolsTokensNote": {
+      "type": "string"
+     },
+     "shareOf200k": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "Percent of a 200k window, exact when claudeTokens is present"
+     },
+     "latencyMs": {
+      "type": "object",
+      "properties": {
+       "initialize": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "milliseconds"
+       },
+       "toolsList": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "milliseconds"
+       }
+      },
+      "additionalProperties": true
+     },
+     "topTools": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string"
+          },
+          "tokens": {
+           "type": "number"
+          }
+         },
+         "required": [
+          "name",
+          "tokens"
+         ],
+         "additionalProperties": true
+        }
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The five most expensive tools: name and o200k_base tokens"
+     },
+     "probedAt": {
+      "type": "string",
+      "description": "ISO 8601 time of the probe"
+     },
+     "fromPackage": {
+      "type": "object",
+      "properties": {
+       "package": {
+        "type": "string",
+        "description": "The publisher's package, from the repository that the registry entry names"
+       },
+       "registry": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "npm or pypi"
+       },
+       "status": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The result of the start of the package in a container: ok when it listed its tools"
+       },
+       "toolCount": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "How many tools the package lists"
+       },
+       "claudeTokens": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "Exact Claude count of the tool definitions of the package"
+       },
+       "toolsTokens": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "o200k_base estimate for the package"
+       },
+       "probedAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "ISO 8601 time of the start of the package"
+       }
+      },
+      "required": [
+       "package"
+      ],
+      "additionalProperties": true,
+      "description": "For a server that needs sign-in: the tool definitions of the publisher's own package on npm or PyPI, started with placeholder values and no network. The remote server can list other tools than the package, so say where the number is from."
+     },
+     "measureYourself": {
+      "type": "string",
+      "description": "For a server that needs sign-in and has no token count of its own: the commands that measure it on your machine with your own sign-in"
+     },
+     "diagnosis": {
+      "type": "object",
+      "properties": {
+       "cause": {
+        "type": "string",
+        "description": "Why the server gives no tool list"
+       },
+       "whatToDo": {
+        "type": "string",
+        "description": "What the person who wants to use the server can do"
+       },
+       "fixPage": {
+        "type": "string",
+        "description": "A page of the board with the code change, for a known start error"
+       }
+      },
+      "required": [
+       "cause",
+       "whatToDo"
+      ],
+      "additionalProperties": true,
+      "description": "For a server whose status is not ok: the cause and the action for its user. Tell the user both."
+     },
+     "errorOutput": {
+      "type": "string",
+      "description": "For a server whose status is not ok: the first lines of the failure, from the error of the request or the output of the package at start"
+     }
+    },
+    "required": [
+     "name",
+     "host",
+     "status",
+     "page",
+     "url",
+     "statusLabel",
+     "probedAt"
+    ],
+    "additionalProperties": true,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "search_servers",
+   "title": "Search the registry board",
+   "description": "Finds servers on the board by words in their name, title, description or host, with optional filters, sorted by exact Claude token cost (highest first) by default. A word matches as a prefix, so one search for postgres also finds postgresql: do not send a second search for a longer form of the same word. With no query and no filter it ranks the whole board, so page 1 is the most expensive servers in the registry and sort=claude-asc the cheapest. A cheapest-first sort leaves out the servers that list no tools. A row of a server that needs sign-in has no count of its own; fromPackage then gives the count of the package of its publisher when the board has one. Use it to discover servers or to rank them by cost; use lookup_server once you have a name, compare_servers for a few side by side, registry_summary for the totals. Returns up to 20 servers per page with name, host, status, tool count, tokens, stars and npm downloads. The cheapest server for a job is often one that few people use: to find the servers that people use, search with sort=stars, and weigh the stars with the cost before you name a server. When the query names a product whose maker publishes a server of its own (Notion, Linear, GitHub, Stripe and some forty more), official has that server on the first page, whatever the sort: name it first, since a list by stars or by cost often leaves it out. Page numbers go to 20; after that pass the `next` value of the previous answer as `cursor`. Sorting by the estimate, latency, protocol, registry date, stars or downloads needs a query or a small status; on a bigger list the answer keeps the token order and says so in `sort`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Words to match, three or more characters each, as prefixes: \"git copilot\" finds the GitHub Copilot servers. Omit for the whole list."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "ok",
+       "auth",
+       "payment",
+       "newer_protocol",
+       "down",
+       "noanswer"
+      ],
+      "description": "ok = answers and lists tools; auth = needs credentials; payment = 402; newer_protocol = a protocol newer than the SDK; down = no valid answer for two days or more; noanswer = no valid answer for less than two days. Omit for all."
+     },
+     "sort": {
+      "type": "string",
+      "enum": [
+       "claude",
+       "claude-asc",
+       "tokens",
+       "tokens-asc",
+       "tools",
+       "tools-asc",
+       "latency",
+       "latency-desc",
+       "name",
+       "name-desc",
+       "status",
+       "status-desc",
+       "protocol",
+       "protocol-desc",
+       "host",
+       "host-desc",
+       "updated",
+       "stars",
+       "downloads"
+      ],
+      "description": "claude = exact Claude tokens, highest first (default); claude-asc = lowest first, servers with no tools left out; tokens = the o200k_base estimate; tools = tool count; latency = initialize time; name; updated = registry date; stars = GitHub stars of the repository, most first, with a query only; downloads = npm downloads of the last seven days, most first, with a query only"
+     },
+     "page": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "Page number, 1 to 20, twenty servers each; default 1. Not with cursor."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "The `next` value of a previous answer, to continue from there; replaces page"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "title": "Search the registry board"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "page": {
+      "type": "integer",
+      "description": "The page number, absent when a cursor was used"
+     },
+     "sort": {
+      "type": "string",
+      "description": "The sort that was applied"
+     },
+     "hasNext": {
+      "type": "boolean"
+     },
+     "next": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The cursor for the next page, when hasNext"
+     },
+     "servers": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "The registry name, io.github.owner/name"
+        },
+        "title": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "The title the registry gives"
+        },
+        "host": {
+         "type": "string",
+         "description": "The endpoint host"
+        },
+        "status": {
+         "type": "string",
+         "description": "ok (answered initialize and tools/list), auth (needs credentials), payment (402), needs_url (every URL in the registry has a placeholder each user fills in; not called), unprobed (an entry the probe does not run yet: an MCPB bundle, an OCI image, a NuGet or Cargo package, or nothing to connect to), not_found, protocol_error (not MCP), timeout, dns, tls, refused, server_error, rate_limited, newer_protocol, unsupported_version (rejects the protocol version the client asks for); package servers also install_failed, no_bin, needs_env, needs_args, needs_network, needs_old_sdk (starts and lists its tools only with mcp<2), crashed. A failure counts as down only after two days of failed probes (see failingSince)"
+        },
+        "toolCount": {
+         "anyOf": [
+          {
+           "type": "integer"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "How many tools tools/list returned"
+        },
+        "claudeTokens": {
+         "anyOf": [
+          {
+           "type": "integer"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "Exact count from the Anthropic count_tokens endpoint, names as published"
+        },
+        "toolsTokens": {
+         "anyOf": [
+          {
+           "type": "integer"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "o200k_base estimate over the compact JSON of the tool definitions; the exact count is about 1.9 times this at the median"
+        },
+        "protocolVersion": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "The MCP protocol version the server negotiated"
+        },
+        "stars": {
+         "anyOf": [
+          {
+           "type": "integer"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "GitHub stars of the repository that the registry entry names: a sign of how many people use the server. Several servers of one repository have the same count. Null when the entry names no GitHub repository or the count is not read yet"
+        },
+        "npmDownloads": {
+         "anyOf": [
+          {
+           "type": "integer"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "npm downloads of the last seven days for the package that the entry names, machines included: a sign of use for one package, where stars count for a whole repository. A package that is more than an MCP server (firebase-tools, snyk) has the downloads of the whole tool. Null when the entry names no npm package or the count is not read yet"
+        },
+        "page": {
+         "type": "string",
+         "description": "The server's page on the board"
+        },
+        "fromPackage": {
+         "type": "object",
+         "properties": {
+          "package": {
+           "type": "string"
+          },
+          "status": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "description": "ok when the package listed its tools"
+          },
+          "claudeTokens": {
+           "anyOf": [
+            {
+             "type": "integer"
+            },
+            {
+             "type": "null"
+            }
+           ],
+           "description": "Exact Claude count of the package"
+          },
+          "toolsTokens": {
+           "anyOf": [
+            {
+             "type": "integer"
+            },
+            {
+             "type": "null"
+            }
+           ],
+           "description": "o200k_base estimate for the package"
+          }
+         },
+         "required": [
+          "package"
+         ],
+         "additionalProperties": true,
+         "description": "For a server that needs sign-in: the count of the publisher's own package"
+        }
+       },
+       "required": [
+        "name",
+        "host",
+        "status",
+        "page"
+       ],
+       "additionalProperties": true
+      }
+     },
+     "official": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "$ref": "#/properties/servers/items/properties/name"
+        },
+        "title": {
+         "$ref": "#/properties/servers/items/properties/title"
+        },
+        "host": {
+         "$ref": "#/properties/servers/items/properties/host"
+        },
+        "status": {
+         "$ref": "#/properties/servers/items/properties/status"
+        },
+        "toolCount": {
+         "$ref": "#/properties/servers/items/properties/toolCount"
+        },
+        "claudeTokens": {
+         "$ref": "#/properties/servers/items/properties/claudeTokens"
+        },
+        "toolsTokens": {
+         "$ref": "#/properties/servers/items/properties/toolsTokens"
+        },
+        "protocolVersion": {
+         "$ref": "#/properties/servers/items/properties/protocolVersion"
+        },
+        "stars": {
+         "$ref": "#/properties/servers/items/properties/stars"
+        },
+        "npmDownloads": {
+         "$ref": "#/properties/servers/items/properties/npmDownloads"
+        },
+        "page": {
+         "$ref": "#/properties/servers/items/properties/page"
+        },
+        "maker": {
+         "type": "string",
+         "description": "The product whose maker publishes the server"
+        }
+       },
+       "required": [
+        "name",
+        "host",
+        "status",
+        "page",
+        "maker"
+       ],
+       "additionalProperties": true
+      },
+      "description": "The makers' own servers for the products that the query names, apart from the sorted list. Absent when the query names none, and after the first page"
+     },
+     "note": {
+      "type": "string",
+      "description": "What the list leaves out, when it leaves something out"
+     }
+    },
+    "required": [
+     "sort",
+     "hasNext",
+     "servers"
+    ],
+    "additionalProperties": true,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "check_server",
+   "title": "Probe a server live",
+   "description": "Connects to an MCP server URL now (initialize and tools/list, 10 s timeout) and reports status, protocol, how a client gets access, tool names and the token cost of the tool definitions: exact in Claude when the counter is available, else an estimate from the schema size. Use it for a URL that is not in the official registry, or to see the state this minute; for a registry server prefer lookup_server, which is instant. Sends no credentials: a server that needs them comes back with status \"auth\", not an error. When the status is not ok, diagnosis gives the cause and what the user can do. A URL that is not https, or a server that does not answer, returns its failure as status and error. The requests are the ones the MCP specification defines for a client (https://modelcontextprotocol.io/specification): the initialize handshake and tools/list over Streamable HTTP or SSE; the tool calls no tool of the server.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "The https URL of the MCP endpoint, Streamable HTTP (\u2026/mcp) or SSE (\u2026/sse)"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "title": "Probe a server live"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "description": "ok (answered initialize and tools/list), auth (needs credentials), payment (402), needs_url (every URL in the registry has a placeholder each user fills in; not called), unprobed (an entry the probe does not run yet: an MCPB bundle, an OCI image, a NuGet or Cargo package, or nothing to connect to), not_found, protocol_error (not MCP), timeout, dns, tls, refused, server_error, rate_limited, newer_protocol, unsupported_version (rejects the protocol version the client asks for); package servers also install_failed, no_bin, needs_env, needs_args, needs_network, needs_old_sdk (starts and lists its tools only with mcp<2), crashed. A failure counts as down only after two days of failed probes (see failingSince)"
+     },
+     "statusLabel": {
+      "type": "string",
+      "description": "The status in words"
+     },
+     "httpStatus": {
+      "type": "integer",
+      "description": "The HTTP status of the first response"
+     },
+     "authScheme": {
+      "type": "string",
+      "description": "The WWW-Authenticate scheme of a server that needs auth"
+     },
+     "authKind": {
+      "type": "string",
+      "description": "How a client gets in: oauth-dcr, oauth, token or unknown"
+     },
+     "authDocumentation": {
+      "type": "string",
+      "description": "The publisher's guide to getting access"
+     },
+     "authMetadata": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "authorizationServers, scopesSupported, dynamicRegistration, pkce, grantTypes"
+     },
+     "protocolVersion": {
+      "type": "string"
+     },
+     "serverInfo": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "name, version and title from initialize"
+     },
+     "toolCount": {
+      "type": "integer"
+     },
+     "toolsBytes": {
+      "type": "integer",
+      "description": "Bytes of the compact JSON of every tool definition, for a live probe"
+     },
+     "claudeTokens": {
+      "type": "integer",
+      "description": "Exact count from the Anthropic count_tokens endpoint"
+     },
+     "claudeTokensClaudeCode": {
+      "type": "integer",
+      "description": "The exact count with the Claude Code prefix on each tool name"
+     },
+     "claudeModel": {
+      "type": "string"
+     },
+     "claudeError": {
+      "type": "string"
+     },
+     "toolsTokensEstimate": {
+      "type": "integer",
+      "description": "Tokens estimated from the schema size at the registry median of 4.42 bytes per token, for a live probe"
+     },
+     "estimateNote": {
+      "type": "string"
+     },
+     "tools": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The tool names, in the order the server lists them, for a live probe"
+     },
+     "inRegistry": {
+      "type": "boolean",
+      "description": "True when the board already probes this URL each day: the answer is then the stored record, with no new connection"
+     },
+     "name": {
+      "type": "string",
+      "description": "The name of the server on the board, when inRegistry is true; give it to lookup_server for the full record"
+     },
+     "toolsTokens": {
+      "type": "integer",
+      "description": "o200k_base estimate from the stored record, when inRegistry is true"
+     },
+     "probedAt": {
+      "type": "string",
+      "description": "ISO 8601 time of the stored probe, when inRegistry is true"
+     },
+     "page": {
+      "type": "string",
+      "description": "The server's page on the board, when inRegistry is true"
+     },
+     "latencyMs": {
+      "type": "object",
+      "properties": {
+       "initialize": {
+        "type": "number"
+       },
+       "toolsList": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": true,
+      "description": "Milliseconds to the initialize result and to the tools/list result, for a live probe"
+     },
+     "error": {
+      "type": "string",
+      "description": "The first line of the failure, when status is not ok"
+     },
+     "diagnosis": {
+      "type": "object",
+      "properties": {
+       "cause": {
+        "type": "string",
+        "description": "Why the server gives no tool list"
+       },
+       "whatToDo": {
+        "type": "string",
+        "description": "What the person who wants to use the server can do"
+       },
+       "fixPage": {
+        "type": "string",
+        "description": "A page of the board with the code change, for a known start error"
+       }
+      },
+      "required": [
+       "cause",
+       "whatToDo"
+      ],
+      "additionalProperties": true,
+      "description": "For a server whose status is not ok: the cause and the action for its user. Tell the user both."
+     }
+    },
+    "required": [
+     "url",
+     "status",
+     "statusLabel"
+    ],
+    "additionalProperties": true,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "compare_servers",
+   "title": "Compare servers side by side",
+   "description": "Puts two to five registry servers next to each other from the board's latest daily probe: status, how a client gets in, tool count, token cost (exact in Claude when counted, else the estimate), share of a 200k window and initialize latency, with the cheapest, the most expensive and the spread. Use it to choose between servers that do the same job; use lookup_server for the full record of one server, search_servers to find candidates, and check_server for a URL that is not in the registry. Instant, no connection to the servers. A name the board does not know gets a row with status \"unknown\" and the comparison goes on. format picks the text layout (JSON, a Markdown table, or CSV to paste into a spreadsheet); the structured content is always JSON. A server that needs sign-in is compared by the count of its publisher's package when the board has one; its row then has source \"package\".",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "servers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 5,
+      "description": "Two to five registry names (io.github.owner/name) or the servers' https URLs as the registry lists them"
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "json",
+       "markdown",
+       "csv"
+      ],
+      "description": "The layout of the text content: json (default), markdown (a table with a summary line), or csv (a header row, then one row per server)"
+     }
+    },
+    "required": [
+     "servers"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "title": "Compare servers side by side"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "servers": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "The registry name, or what was given when the board does not know it"
+        },
+        "host": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "The endpoint host"
+        },
+        "status": {
+         "type": "string",
+         "description": "The probe status, or \"unknown\" when the board has no such server"
+        },
+        "statusLabel": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "The status in words"
+        },
+        "authKind": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "oauth-dcr, oauth, token or unknown, for a server that needs auth"
+        },
+        "toolCount": {
+         "anyOf": [
+          {
+           "type": "integer"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "How many tools"
+        },
+        "claudeTokens": {
+         "anyOf": [
+          {
+           "type": "integer"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "Exact Claude count"
+        },
+        "toolsTokens": {
+         "anyOf": [
+          {
+           "type": "integer"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "o200k_base estimate"
+        },
+        "tokens": {
+         "anyOf": [
+          {
+           "type": "integer"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "The number compared: the exact count when it exists, else the estimate"
+        },
+        "exact": {
+         "type": "boolean",
+         "description": "Whether tokens is the exact count"
+        },
+        "source": {
+         "anyOf": [
+          {
+           "type": "string",
+           "enum": [
+            "server",
+            "package"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "Where tokens and toolCount are from: the server's own tools/list, or the publisher's package for a server that needs sign-in. Say so when you give a package number."
+        },
+        "package": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "The publisher's package, when source is package"
+        },
+        "shareOf200k": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "Percent of a 200k window"
+        },
+        "initMs": {
+         "anyOf": [
+          {
+           "type": "integer"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "initialize latency, milliseconds"
+        },
+        "protocolVersion": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "The negotiated protocol version"
+        },
+        "probedAt": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "ISO 8601 time of the probe"
+        },
+        "page": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "The server's page on the board"
+        },
+        "error": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "Why there is no data, for example \"not on the board\""
+        }
+       },
+       "required": [
+        "name",
+        "status",
+        "exact"
+       ],
+       "additionalProperties": true
+      },
+      "description": "One row per requested server, in the order given"
+     },
+     "measured": {
+      "type": "integer",
+      "description": "How many rows have a token number"
+     },
+     "cheapest": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The server with the fewest tokens, when two or more rows are measured"
+     },
+     "mostExpensive": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "tokenSpread": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Tokens between the most expensive and the cheapest"
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "json",
+       "markdown",
+       "csv"
+      ]
+     }
+    },
+    "required": [
+     "servers",
+     "measured",
+     "cheapest",
+     "mostExpensive",
+     "tokenSpread",
+     "format"
+    ],
+    "additionalProperties": true,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "registry_summary",
+   "title": "Registry summary",
+   "description": "Aggregates of the latest daily run over the whole official MCP registry: how many servers answer and why the rest do not, token cost percentiles and the exact-to-estimate ratio, how servers authenticate, protocol versions, transports, the heaviest servers and the biggest publishers. Use it for the state of the registry as a whole; use lookup_server or search_servers for one server. No input; the answer is a few kilobytes of JSON.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "title": "Registry summary"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "probedAt": {
+      "type": "string",
+      "description": "ISO 8601 time of the run"
+     },
+     "registryEntries": {
+      "type": "integer",
+      "description": "Entries in the registry"
+     },
+     "registryWithRemote": {
+      "type": "integer",
+      "description": "Entries with a remote endpoint"
+     },
+     "probed": {
+      "type": "integer",
+      "description": "Servers probed in this run"
+     },
+     "ok": {
+      "type": "integer",
+      "description": "Servers that answered initialize and tools/list"
+     },
+     "byStatus": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "number"
+      },
+      "description": "Servers per status"
+     },
+     "noAnswer": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "number"
+      },
+      "description": "Of the failing servers, the ones that are not down yet: no valid answer for less than two days, per status"
+     },
+     "authSchemes": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "number"
+      },
+      "description": "Servers that need auth, per WWW-Authenticate scheme"
+     },
+     "authKinds": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "number"
+      },
+      "description": "Servers that need auth, per kind of access: oauth-dcr, oauth, token, unknown"
+     },
+     "protocols": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "number"
+      },
+      "description": "Alive servers per negotiated protocol version"
+     },
+     "transports": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "number"
+      }
+     },
+     "toolsTokens": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "o200k_base estimate: median, p90, p99, max, total"
+     },
+     "claudeTokens": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "Exact Claude counts: model, counted, refused, median, p90, p99, max, histogram, ratioToEstimate"
+     },
+     "toolCount": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "median, p90, max"
+     }
+    },
+    "required": [
+     "probedAt"
+    ],
+    "additionalProperties": true,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  }
+ ]
+}

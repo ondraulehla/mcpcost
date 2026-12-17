@@ -18,3 +18,4 @@ data/latest/dataset.json.gz
 data/latest/evidence.json
 data/latest/evidence.json.gz
 site/public/data/mcpcost-evidence-latest.*
+plugins/mcpcost/evals/results

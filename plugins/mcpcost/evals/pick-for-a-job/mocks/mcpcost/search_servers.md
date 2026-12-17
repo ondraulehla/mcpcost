@@ -1,0 +1,113 @@
+{
+ "page": 1,
+ "sort": "stars",
+ "hasNext": true,
+ "next": "WzgsImlvLmdpdGh1Yi50aGVnb29kZ3V5c2xhL215Y28tYnJhaW4iXQ",
+ "note": "A list by stars has only the servers whose entry names a GitHub repository with a count on the board. The servers of one repository have the same count.",
+ "servers": [
+  {
+   "name": "io.github.timescale/pg-aiguide",
+   "title": null,
+   "host": "mcp.tigerdata.com",
+   "status": "ok",
+   "toolCount": 3,
+   "claudeTokens": 5610,
+   "toolsTokens": 3304,
+   "protocolVersion": "2025-11-25",
+   "stars": 1895,
+   "npmDownloads": 297,
+   "page": "https://mcpcost.ulehla.dev/s/io.github.timescale/pg-aiguide"
+  },
+  {
+   "name": "io.github.faucetdb/faucet",
+   "title": "Faucet",
+   "host": "npmjs.com",
+   "status": "ok",
+   "toolCount": 8,
+   "claudeTokens": 2212,
+   "toolsTokens": 1331,
+   "protocolVersion": null,
+   "stars": 182,
+   "npmDownloads": 172,
+   "page": "https://mcpcost.ulehla.dev/s/io.github.faucetdb/faucet"
+  },
+  {
+   "name": "io.github.ohad6k/viberaven",
+   "title": null,
+   "host": "npmjs.com",
+   "status": "ok",
+   "toolCount": 34,
+   "claudeTokens": null,
+   "toolsTokens": 9480,
+   "protocolVersion": null,
+   "stars": 71,
+   "npmDownloads": null,
+   "page": "https://mcpcost.ulehla.dev/s/io.github.ohad6k/viberaven"
+  },
+  {
+   "name": "io.github.ohad6k/viberaven-guides",
+   "title": "VibeRaven (hosted)",
+   "host": "viberaven.dev",
+   "status": "ok",
+   "toolCount": 11,
+   "claudeTokens": null,
+   "toolsTokens": 3795,
+   "protocolVersion": "2025-11-25",
+   "stars": 71,
+   "npmDownloads": null,
+   "page": "https://mcpcost.ulehla.dev/s/io.github.ohad6k/viberaven-guides"
+  },
+  {
+   "name": "io.github.MihaiBuilds/memory-vault",
+   "title": "Memory Vault",
+   "host": "ghcr.io",
+   "status": "ok",
+   "toolCount": 6,
+   "claudeTokens": 1881,
+   "toolsTokens": 1116,
+   "protocolVersion": null,
+   "stars": 68,
+   "npmDownloads": null,
+   "page": "https://mcpcost.ulehla.dev/s/io.github.MihaiBuilds/memory-vault"
+  },
+  {
+   "name": "io.github.enessari/metabase-ai-assistant",
+   "title": null,
+   "host": "npmjs.com",
+   "status": "ok",
+   "toolCount": 122,
+   "claudeTokens": 24299,
+   "toolsTokens": 12986,
+   "protocolVersion": null,
+   "stars": 49,
+   "npmDownloads": 185,
+   "page": "https://mcpcost.ulehla.dev/s/io.github.enessari/metabase-ai-assistant"
+  },
+  {
+   "name": "io.github.boringSQL/dryrun",
+   "title": "dryrun",
+   "host": "npmjs.com",
+   "status": "ok",
+   "toolCount": 9,
+   "claudeTokens": 6435,
+   "toolsTokens": 3963,
+   "protocolVersion": null,
+   "stars": 38,
+   "npmDownloads": 902,
+   "page": "https://mcpcost.ulehla.dev/s/io.github.boringSQL/dryrun"
+  },
+  {
+   "name": "com.run402/mcp",
+   "title": "Run402",
+   "host": "mcp.run402.com",
+   "status": "ok",
+   "toolCount": 2,
+   "claudeTokens": 272,
+   "toolsTokens": 160,
+   "protocolVersion": "2025-06-18",
+   "stars": 26,
+   "npmDownloads": 7804,
+   "page": "https://mcpcost.ulehla.dev/s/com.run402/mcp"
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "servers": [
+  {
+   "name": "io.github.timescale/pg-aiguide",
+   "host": "mcp.tigerdata.com",
+   "status": "ok",
+   "failingSince": null,
+   "downSince": null,
+   "statusLabel": "alive",
+   "authKind": null,
+   "toolCount": 3,
+   "claudeTokens": 5610,
+   "toolsTokens": 3304,
+   "tokens": 5610,
+   "exact": true,
+   "source": "server",
+   "package": null,
+   "shareOf200k": 2.8,
+   "initMs": 1515,
+   "protocolVersion": "2025-11-25",
+   "probedAt": "2026-12-17T10:58:57.007Z",
+   "page": "https://mcpcost.ulehla.dev/s/io.github.timescale/pg-aiguide"
+  },
+  {
+   "name": "io.github.faucetdb/faucet",
+   "host": "npmjs.com",
+   "status": "ok",
+   "failingSince": null,
+   "downSince": null,
+   "statusLabel": "alive",
+   "authKind": null,
+   "toolCount": 8,
+   "claudeTokens": 2212,
+   "toolsTokens": 1331,
+   "tokens": 2212,
+   "exact": true,
+   "source": "server",
+   "package": null,
+   "shareOf200k": 1.11,
+   "initMs": 74,
+   "protocolVersion": null,
+   "probedAt": "2026-12-14T16:26:53.218Z",
+   "page": "https://mcpcost.ulehla.dev/s/io.github.faucetdb/faucet"
+  }
+ ],
+ "measured": 2,
+ "cheapest": "io.github.faucetdb/faucet",
+ "mostExpensive": "io.github.timescale/pg-aiguide",
+ "tokenSpread": 3398,
+ "format": "json"
+}
