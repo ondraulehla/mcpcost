@@ -1,13 +1,17 @@
 # Eval suite of the mcpcost plugin
 
-Seven cases that tell if a change to a skill breaks it. Run them before you change `skills/` or the descriptions of the
+Seven cases that tell if a change to a skill breaks it. Run them before you change `plugins/mcpcost/skills/` or the descriptions of the
 tools of the MCP server.
 
 ```bash
-claude plugin eval plugins/mcpcost --no-publish --runs 1 --model sonnet --max-cost-usd 6
+scripts/plugin-eval.sh
 ```
 
-- `--no-publish` keeps the report on this machine. Without it the report goes to claude.ai.
+- The suite is not in the plugin folder. The Claude directory reads each file of `plugins/mcpcost`, and it refused
+  the version that had the suite there (a rule about frontmatter keys). The script puts a copy in
+  `plugins/mcpcost/evals` for the run and removes it after. A link does not work: the command refuses it.
+- The script runs `claude plugin eval plugins/mcpcost` with `--no-publish`, so the report stays on this machine. Set
+  `RUNS`, `MODEL` or `MAX_COST_USD` to change the defaults (1, sonnet, 6). More options go after the script name.
 - Each case runs two times: with the plugin and without it. The score is that of the run with the plugin.
 - The MCP server is a mock (`<case>/mocks/mcpcost/`). The files are answers of the real server from 2026-12-17, cut
   short. `mocks/mcpcost/_tools.json` is the tool list of the server, so the cases read the real descriptions: make it
@@ -25,4 +29,4 @@ claude plugin eval plugins/mcpcost --no-publish --runs 1 --model sonnet --max-co
 | `measure-context` | `measure`: the command `npx mcpcost` for a full context |
 | `control-no-mcp` | No skill and no tool for a request with no MCP server in it |
 
-Results go to `evals/results/`, which git does not keep.
+Results go to `evals/plugin-mcpcost/results/`, which git does not keep.
