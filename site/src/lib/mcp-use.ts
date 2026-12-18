@@ -14,14 +14,36 @@ export interface McpUse {
   agent: string;
   /** clientInfo.name of an initialize request; empty for every other message. */
   client: string;
-  /** A JSON-RPC method the server knows, or GET, DELETE, batch, unread or other. */
+  /** A JSON-RPC method of the protocol, or GET, DELETE, batch, unread, response, no-method or other. */
   method: string;
   /** The tool of a tools/call when it is one of the server's own, unknown for any other name, else empty. */
   tool: string;
 }
 
-/** The methods that get a count under their own name. Any other method is "other", so the values stay a short list. */
-const METHODS = new Set(['initialize', 'ping', 'tools/list', 'tools/call', 'resources/list', 'resources/templates/list', 'resources/read', 'prompts/list', 'prompts/get']);
+/**
+ * The methods that get a count under their own name: the requests a client can send in the protocol. Any other
+ * method is "other", so a client cannot fill the table with names of its own. The name of such a method goes to the
+ * log of the host (unknownMethod), which keeps it for seven days.
+ */
+const METHODS = new Set([
+  'initialize',
+  'ping',
+  'tools/list',
+  'tools/call',
+  'resources/list',
+  'resources/templates/list',
+  'resources/read',
+  'resources/subscribe',
+  'resources/unsubscribe',
+  'prompts/list',
+  'prompts/get',
+  'logging/setLevel',
+  'completion/complete',
+  'tasks/get',
+  'tasks/list',
+  'tasks/result',
+  'tasks/cancel'
+]);
 const TOOLS = new Set(snapshot.toolsList.tools.map((t) => t.name));
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 
@@ -51,7 +73,9 @@ export function describeUse(request: Request, message: unknown, now: Date = new 
   if (request.method !== 'POST') return { ...use, method: request.method === 'GET' || request.method === 'DELETE' ? request.method : 'other' };
   if (message === undefined) return { ...use, method: 'unread' };
   if (Array.isArray(message)) return { ...use, method: 'batch' };
-  if (!isObj(message) || typeof message.method !== 'string') return use;
+  if (!isObj(message)) return { ...use, method: 'no-method' };
+  // A message with a result or an error and no method is the client's answer to a request of the server.
+  if (typeof message.method !== 'string') return { ...use, method: 'result' in message || 'error' in message ? 'response' : 'no-method' };
   if (message.method.startsWith('notifications/')) return null;
   if (!METHODS.has(message.method)) return use;
   use.method = message.method;
@@ -59,6 +83,16 @@ export function describeUse(request: Request, message: unknown, now: Date = new 
   if (use.method === 'initialize' && isObj(params.clientInfo) && typeof params.clientInfo.name === 'string') use.client = label(params.clientInfo.name, 80);
   if (use.method === 'tools/call') use.tool = typeof params.name === 'string' && TOOLS.has(params.name) ? params.name : 'unknown';
   return use;
+}
+
+/**
+ * The method of a message that describeUse counts as "other", as one short line for the log, or null. The count
+ * keeps a short list of methods, so the log is where the name of a new one shows.
+ */
+export function unknownMethod(message: unknown): string | null {
+  if (!isObj(message) || typeof message.method !== 'string') return null;
+  if (message.method.startsWith('notifications/') || METHODS.has(message.method)) return null;
+  return label(message.method, 60);
 }
 
 /** Adds one to the count of this day, agent, client, method and tool. */
@@ -73,6 +107,8 @@ export async function recordUse(use: McpUse, db: D1Database = (env as unknown as
 export function countUse(request: Request, message: unknown): void {
   try {
     const use = describeUse(request, message);
+    const unknown = request.method === 'POST' ? unknownMethod(message) : null;
+    if (unknown !== null) console.log(`mcp_use other: ${JSON.stringify(unknown)} from ${JSON.stringify(agentLabel(request.headers.get('user-agent')))}`);
     if (use) waitUntil(recordUse(use).catch((e) => console.warn(`mcp_use: ${e instanceof Error ? e.message : String(e)}`)));
   } catch (e) {
     console.warn(`mcp_use: ${e instanceof Error ? e.message : String(e)}`);

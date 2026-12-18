@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { memoryD1 } from './d1';
 import { fromSnapshot } from '../src/lib/mcp-snapshot';
-import { agentLabel, describeUse, recordUse } from '../src/lib/mcp-use';
+import { agentLabel, describeUse, recordUse, unknownMethod } from '../src/lib/mcp-use';
 
 /**
  * The daily counts of the MCP server's use (src/lib/mcp-use.ts). The table must hold a short list of methods and
@@ -67,6 +67,23 @@ describe('describeUse', () => {
     expect(describeUse(post(rpc('ping')), undefined, NOW)?.method).toBe('unread');
     expect(describeUse(new Request(ENDPOINT, { method: 'GET' }), undefined, NOW)).toMatchObject({ method: 'GET', agent: '' });
     expect(describeUse(new Request(ENDPOINT, { method: 'DELETE' }), undefined, NOW)?.method).toBe('DELETE');
+  });
+  it('tells the answer of a client and a message with no method from a method it does not know', () => {
+    const answer = { jsonrpc: '2.0', id: 1, result: {} };
+    expect(describeUse(post(answer), answer, NOW)?.method).toBe('response');
+    const fault = { jsonrpc: '2.0', id: 1, error: { code: -32601, message: 'no' } };
+    expect(describeUse(post(fault), fault, NOW)?.method).toBe('response');
+    expect(describeUse(post({ jsonrpc: '2.0' }), { jsonrpc: '2.0' }, NOW)?.method).toBe('no-method');
+    expect(describeUse(post('text'), 'text', NOW)?.method).toBe('no-method');
+    expect(describeUse(post(rpc('logging/setLevel')), rpc('logging/setLevel'), NOW)?.method).toBe('logging/setLevel');
+  });
+  it('gives the name of a method it does not know for the log, as one short line, and of no other message', () => {
+    expect(unknownMethod(rpc('made/up'))).toBe('made/up');
+    expect(unknownMethod(rpc(`a\nb ${'x'.repeat(100)}`))).toHaveLength(60);
+    expect(unknownMethod(rpc('ping'))).toBeNull();
+    expect(unknownMethod(rpc('notifications/initialized'))).toBeNull();
+    expect(unknownMethod({ jsonrpc: '2.0', id: 1, result: {} })).toBeNull();
+    expect(unknownMethod([rpc('made/up')])).toBeNull();
   });
 });
 
