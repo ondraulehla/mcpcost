@@ -27,6 +27,9 @@ export interface McpUse {
  */
 const METHODS = new Set([
   'initialize',
+  // The discovery request of the protocol revision 2026-07-28. This server does not have that revision and answers
+  // "Method not found"; a client that asks then sends initialize. Claude sends it one time for each session.
+  'server/discover',
   'ping',
   'tools/list',
   'tools/call',

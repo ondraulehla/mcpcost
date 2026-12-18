@@ -76,6 +76,7 @@ describe('describeUse', () => {
     expect(describeUse(post({ jsonrpc: '2.0' }), { jsonrpc: '2.0' }, NOW)?.method).toBe('no-method');
     expect(describeUse(post('text'), 'text', NOW)?.method).toBe('no-method');
     expect(describeUse(post(rpc('logging/setLevel')), rpc('logging/setLevel'), NOW)?.method).toBe('logging/setLevel');
+    expect(describeUse(post(rpc('server/discover')), rpc('server/discover'), NOW)?.method).toBe('server/discover');
   });
   it('gives the name of a method it does not know for the log, as one short line, and of no other message', () => {
     expect(unknownMethod(rpc('made/up'))).toBe('made/up');
