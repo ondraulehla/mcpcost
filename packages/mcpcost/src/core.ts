@@ -11,6 +11,7 @@ import type { OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.
 import type { jsonSchemaValidator, JsonSchemaValidator, JsonSchemaValidatorResult } from '@modelcontextprotocol/sdk/validation/types.js';
 import type { AuthKind, AuthMetadata, ProbeResult, ProbeStatus, RemoteTransport } from './types.js';
 import { isFailing } from './types.js';
+import { MODERN_VERSION, probeHandshake, probeModern, wantsModern } from './modern.js';
 
 export const VERSION = '0.3.6';
 /**
@@ -126,6 +127,17 @@ export async function probeRemoteRaw(remote: { url: string; type: RemoteTranspor
       : new StreamableHTTPClientTransport(url, { fetch: observingFetch, requestInit, redirectPolicy: 'follow', authProvider: options.authProvider });
 
   const tools = await measure(transport, result, timeoutMs);
+
+  // A server of the revision 2026-07-28 has no initialize. When the answer above says so, ask it the way of that
+  // revision (modern.ts). The requests go through observingFetch, so `first` stays the answer to initialize.
+  if (remote.type !== 'sse' && result.status !== 'ok' && wantsModern({ status: classify(result.error, first), error: result.error })) {
+    const legacy = first;
+    const o = { timeoutMs, fetch: observingFetch, headers: options.headers, clientVersion: VERSION };
+    const refusedBySdk = new RegExp(`protocol version is not supported: ${MODERN_VERSION}`).test(result.error ?? '');
+    const modern = (await probeModern(url.toString(), result, o)) ?? (refusedBySdk ? await probeHandshake(url.toString(), result, o) : undefined);
+    first = legacy;
+    if (modern) return { result, tools: modern };
+  }
 
   if (result.status === 'ok') {
     result.httpStatus = first?.status;

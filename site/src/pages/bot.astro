@@ -11,7 +11,7 @@ const jsonld = {
   '@type': 'FAQPage',
   mainEntity: [
     { q: 'What is mcpcost in the log of my MCP server?', a: 'mcpcost is an open-source probe of the official MCP registry. Once a day it sends initialize and tools/list to each remote server in the registry, with no credentials. It calls no tools. It shows the result, the tool count and the token cost of the tool definitions on a public page for each server.' },
-    { q: 'Does the mcpcost probe call tools?', a: 'No. It sends initialize, the initialized notification and tools/list. For a server that answers 401 it also reads the public OAuth metadata. It sends no credentials and never sends tools/call.' },
+    { q: 'Does the mcpcost probe call tools?', a: 'No. It sends initialize, the initialized notification and tools/list. A server that rejects initialize for its protocol version also gets server/discover and tools/list of the MCP revision 2026-07-28. For a server that answers 401 it also reads the public OAuth metadata. It sends no credentials and never sends tools/call.' },
     { q: 'How do I stop the mcpcost probe?', a: 'Open an issue at github.com/ondraulehla/mcpcost with the registry name of the server. The server is then taken out of the probe and off the board.' }
   ].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } }))
 };
@@ -48,7 +48,7 @@ const jsonld = {
     <h2 id="sends-h" class="panel-title">What the probe sends</h2>
     <dl class="facts">
       <dt>Name</dt><dd>The <code>User-Agent</code> is <code class="break">{agent}</code>. The client name in <code>initialize</code> is <span class="mono">mcpcost</span>.</dd>
-      <dt>Requests</dt><dd><code>initialize</code>, the <code>initialized</code> notification and <code>tools/list</code>. For a server that answers 401, also the public OAuth metadata of the server. At most three requests a day, six when the first attempt timed out and the server answered the day before.</dd>
+      <dt>Requests</dt><dd><code>initialize</code>, the <code>initialized</code> notification and <code>tools/list</code>. For a server that answers 401, also the public OAuth metadata of the server. At most three requests a day, six when the first attempt timed out and the server answered the day before. A server that rejects <code>initialize</code> for its protocol version gets two to five more: <code>server/discover</code> and <code>tools/list</code> of the MCP revision 2026-07-28, with the headers <code>MCP-Protocol-Version</code> and <code>Mcp-Method</code>.</dd>
       <dt>Never</dt><dd>No credentials, and no <code>tools/call</code>. The probe reads which tools a server has. It runs none of them.</dd>
       <dt>When</dt><dd>A remote server: once a day, from a GitHub Actions runner, so the address changes. A package on npm or PyPI, an OCI image or an MCPB bundle: once a week, in a container of ours that has no network when the server starts. Your own machines get no request from that check.</dd>
       <dt>Other senders</dt><dd>The same <code>User-Agent</code> comes from the live check of this site (<a href="/check">/check</a> and the tool <span class="mono">check_server</span>), which sends the same requests when a person asks for it, and from people who run <span class="mono">npx mcpcost</span> to measure the servers in their own config.</dd>
