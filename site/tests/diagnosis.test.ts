@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diagnose, packageOf } from '../src/lib/diagnosis';
+import { diagnose, missingExtra, packageOf } from '../src/lib/diagnosis';
 import { STATUS_LABEL } from '../src/lib/format';
 
 describe('the package of a board URL', () => {
@@ -52,5 +52,39 @@ describe('the diagnosis of a server that is not ok', () => {
   it('tells a package that did not answer from a remote server that did not answer', () => {
     expect(diagnose({ status: 'timeout', transport: 'stdio', url: 'npm:x@1.0.0' })?.whatToDo).toContain('npx mcpcost');
     expect(diagnose({ status: 'timeout', transport: 'streamable-http', url: 'https://x.example/mcp' })?.whatToDo).toContain('check_server');
+  });
+});
+
+/** Start errors of PyPI packages on the board on 2026-12-21, each with the install command that its publisher prints. */
+describe('a Python package that needs an extra to start', () => {
+  const crashed = (url: string, error: string) => diagnose({ status: 'crashed', transport: 'stdio', url, error });
+
+  it('gives the uvx line with the extra of the package itself', () => {
+    const d = crashed('pypi:aegis-governance==1.4.2', 'MCP error -32000: Connection closed\nThe aegis-mcp-server command requires the optional \'mcp\' dependency.\nInstall it with:  pip install "aegis-governance[mcp]"');
+    expect(d?.cause).toContain('optional part "aegis-governance[mcp]"');
+    expect(d?.whatToDo).toContain('uvx --with "aegis-governance[mcp]" aegis-governance');
+    expect(d?.whatToDo).toContain('"args": ["--with","aegis-governance[mcp]","aegis-governance"]');
+  });
+
+  it('reads the command with each kind of quote, with none, and with uv add', () => {
+    expect(missingExtra("Run: pip install 'diffgrab[cli]'", 'diffgrab')).toEqual({ requirement: 'diffgrab[cli]', own: true });
+    expect(missingExtra('CLI requires: pip install browsegrab[cli]', 'browsegrab')).toEqual({ requirement: 'browsegrab[cli]', own: true });
+    expect(missingExtra('Install with `pip install specleft[mcp]`.', 'specleft')).toEqual({ requirement: 'specleft[mcp]', own: true });
+    expect(missingExtra("Install with: uv add 'parbaked[mcp]'", 'parbaked')).toEqual({ requirement: 'parbaked[mcp]', own: true });
+    expect(missingExtra('pip install Tinysuite_Context[server]', 'tinysuite-context')?.own).toBe(true);
+  });
+
+  it('adds the requirement of another package next to the package', () => {
+    const d = crashed('pypi:automox-mcp==2.2.11', "ImportError: email-validator is not installed, run `pip install 'pydantic[email]'`\nModuleNotFoundError: No module named 'email_validator'");
+    expect(d?.cause).toContain('pydantic[email] is not installed');
+    expect(d?.whatToDo).toContain('uvx --with "pydantic[email]" automox-mcp');
+  });
+
+  it('leaves an error with no extra, an npm package and the mcp 2.x errors as they were', () => {
+    expect(missingExtra("Install API extras: pip install 'fastapi>=0.115' 'uvicorn>=0.30'  (or pip install -e '.[api]')", 'battery-erp')).toBeUndefined();
+    expect(crashed('pypi:x==1', "ModuleNotFoundError: No module named 'yaml'")?.whatToDo).toContain('Read errorOutput');
+    expect(crashed('npm:x@1.0.0', 'Run: pip install "x[mcp]"')?.whatToDo).toContain('Read errorOutput');
+    const renamed = crashed('pypi:x==1', "ModuleNotFoundError: No module named 'mcp.server.fastmcp'. Try: pip install 'x[mcp]'");
+    expect(renamed?.whatToDo).toContain('mcp<2');
   });
 });

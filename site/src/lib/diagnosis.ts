@@ -40,6 +40,26 @@ export function packageOf(url: string | null | undefined): { registry: 'npm' | '
   return name ? { registry: m[1] as 'npm' | 'pypi', name } : undefined;
 }
 
+/** A Python distribution name as PyPI compares names: lower case, with one hyphen for each run of ".", "_" and "-". */
+const pypiName = (name: string) => name.toLowerCase().replace(/[-_.]+/g, '-');
+
+/**
+ * The extra that a Python package asks for in its start error, such as `pip install "datoon[mcp]"`.
+ *
+ * A publisher can put the MCP SDK, or the command line of the package, into an optional part of the package (an
+ * "extra"). The registry entry names the package with no extra, so `uvx <package>` installs it without that part and
+ * the process stops at an import. Many of these packages print the install command that has the extra. On 2026-12-21
+ * the board had 39 PyPI packages of this kind, of 948 that stop at start.
+ *
+ * `own` says if the extra is of the package itself. The error can name another package (`pydantic[email]`,
+ * `x402[evm]`): then the requirement is added next to the package, not in place of it.
+ */
+export function missingExtra(error: string | null | undefined, pkg: string): { requirement: string; own: boolean } | undefined {
+  const m = /\b(?:install|add)\s+(?:-U\s+|--upgrade\s+)?["'`]?([A-Za-z0-9][A-Za-z0-9._-]*)\[([A-Za-z0-9][A-Za-z0-9_.,-]*)\]/.exec(error ?? '');
+  if (!m) return undefined;
+  return { requirement: `${m[1]}[${m[2]}]`, own: pypiName(m[1]) === pypiName(pkg) };
+}
+
 const another = 'If you need the job done now, find another server with search_servers.';
 
 export function diagnose(s: Diagnosed): Diagnosis | undefined {
@@ -107,6 +127,19 @@ export function diagnose(s: Diagnosed): Diagnosis | undefined {
     case 'crashed': {
       const fix = fixFor(s.error);
       if (fix) return { cause: `${fix.changed} The package was written for mcp 1.x and a plain install gets mcp 2.x.`, whatToDo: withMcp1, fixPage: `${SITE}/errors/${fix.slug}` };
+      const extra = pkg?.registry === 'pypi' ? missingExtra(s.error, pkg.name) : undefined;
+      if (extra) {
+        // uvx --with adds a requirement to the environment of the package. With the package's own name it adds the
+        // extra, and the program stays the one that a plain uvx <package> starts. Publishers use this form in the
+        // registry (stdio-classify.ts).
+        const args = ['--with', extra.requirement, pkg!.name];
+        return {
+          cause: extra.own
+            ? `The package needs its optional part "${extra.requirement}" to run as an MCP server, and the registry entry names the package without it. A plain uvx ${pkg!.name} installs the package without that part, and the process stops at start.`
+            : `The package stops at start because ${extra.requirement} is not installed. Its error names that requirement.`,
+          whatToDo: `Start it with that requirement: uvx --with "${extra.requirement}" ${pkg!.name}. In a client config: "command": "uvx", "args": ${JSON.stringify(args)}. The board did not start the package this way, so read the output if it still stops.`
+        };
+      }
       return { cause: 'The process stops at start before it answers initialize.', whatToDo: 'Read errorOutput: it is the first lines that the process printed. Start the package on your machine to see the full output.' };
     }
     case 'unprobed':
