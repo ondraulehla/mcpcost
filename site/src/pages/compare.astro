@@ -15,7 +15,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=300, s-maxage=86400
 const slots = [...ids, ...Array(Math.max(0, COMPARE_MAX - ids.length)).fill('')].slice(0, COMPARE_MAX);
 const title = comparison ? `${ids.join(' vs ')} · compare` : 'Compare servers';
 const description = comparison
-  ? `${ids.length} MCP servers side by side: status, access, tools, token cost in Claude, share of a 200k window, latency.`
+  ? `${ids.length} MCP servers side by side: status, access, tools, token cost in Claude, share of a 200k window, GitHub stars, latency.`
   : 'Put two to five MCP servers from the official registry side by side: status, how a client gets in, tools, exact token cost in Claude, share of a 200k window, latency.';
 const robots = ids.length ? 'noindex, follow' : undefined;
 const mcpArgs = JSON.stringify({ servers: ids, format: 'markdown' });
@@ -28,6 +28,13 @@ const cheapest = byName(comparison?.cheapest ?? null);
 const dearest = byName(comparison?.mostExpensive ?? null);
 const fastest = rows.filter((r) => r.initMs != null).sort((a, b) => a.initMs! - b.initMs!)[0];
 const measuredInit = rows.filter((r) => r.initMs != null).length;
+const mostStars = byName(comparison?.mostStars ?? null);
+/** The rows for a sign of use show only when one server has the number: three rows of dashes say nothing. */
+const anyStars = rows.some((r) => r.stars != null);
+const anyDownloads = rows.some((r) => r.npmDownloads != null);
+const anyMaker = rows.some((r) => r.official);
+/** A server can be on the board and have no count: its entry names no repository, or no npm package. */
+const noCount = (r: CompareRow, what: string): string => (r.status === 'unknown' ? 'not on the board' : `the registry entry names no ${what}, or the count is not read yet`);
 /** Why a row has no number: the reader should see a reason, not a hole. */
 const why = (r: CompareRow): string => (r.status === 'unknown' ? 'not on the board' : r.status === 'ok' ? 'not measured' : `${label(r.status)}, not measured`);
 ---
@@ -57,9 +64,9 @@ const why = (r: CompareRow): string => (r.status === 'unknown' ? 'not on the boa
   {comparison && (
     <>
       <div class="stats cmp-stats">
-        <div class="stat"><b>{cheapest ? num(cheapest.tokens) : '—'}</b><span>{cheapest ? <>tokens, the cheapest: <a href={`/s/${cheapest.name}`} class="mono">{parts(cheapest.name).map((p) => <>{p}<wbr /></>)}</a></> : 'cheapest: needs two measured servers'}</span></div>
-        <div class="stat"><b>{dearest ? num(dearest.tokens) : '—'}</b><span>{dearest ? <>tokens, the most expensive: <a href={`/s/${dearest.name}`} class="mono">{parts(dearest.name).map((p) => <>{p}<wbr /></>)}</a></> : 'most expensive: needs two measured servers'}</span></div>
-        <div class="stat"><b>{comparison.tokenSpread != null ? num(comparison.tokenSpread) : '—'}</b><span>tokens between them</span></div>
+        <div class="stat"><b>{cheapest ? num(cheapest.tokens) : '–'}</b><span>{cheapest ? <>tokens, the cheapest: <a href={`/s/${cheapest.name}`} class="mono">{parts(cheapest.name).map((p) => <>{p}<wbr /></>)}</a></> : 'cheapest: needs two measured servers'}</span></div>
+        <div class="stat"><b>{dearest ? num(dearest.tokens) : '–'}</b><span>{dearest ? <>tokens, the most expensive: <a href={`/s/${dearest.name}`} class="mono">{parts(dearest.name).map((p) => <>{p}<wbr /></>)}</a></> : 'most expensive: needs two measured servers'}</span></div>
+        <div class="stat"><b>{comparison.tokenSpread != null ? num(comparison.tokenSpread) : '–'}</b><span>tokens between them</span></div>
         <div class="stat"><b>{comparison.measured} of {rows.length}</b><span>have a token count</span></div>
       </div>
 
@@ -72,6 +79,7 @@ const why = (r: CompareRow): string => (r.status === 'unknown' ? 'not on the boa
                 <th scope="col">
                   {r.page ? <a href={r.page.replace('https://mcpcost.ulehla.dev', '')} class="name">{parts(r.name).map((p) => <>{p}<wbr /></>)}</a> : <span class="name">{parts(r.name).map((p) => <>{p}<wbr /></>)}</span>}
                   {r.host && <span class="host">{r.host}</span>}
+                  {r.official && <span class="tag maker">official · {r.official}</span>}
                 </th>
               ))}
             </tr>
@@ -83,41 +91,53 @@ const why = (r: CompareRow): string => (r.status === 'unknown' ? 'not on the boa
             </tr>
             <tr>
               <th scope="row">Access</th>
-              {rows.map((r) => <td>{r.authKind ? authKindLabel(r.authKind) : r.status === 'ok' ? <span class="faint">open, no credentials</span> : <span class="none" title={why(r)}>—</span>}</td>)}
+              {rows.map((r) => <td>{r.authKind ? authKindLabel(r.authKind) : r.status === 'ok' ? <span class="faint">open, no credentials</span> : <span class="none" title={why(r)}>–</span>}</td>)}
             </tr>
             <tr>
               <th scope="row">Tools</th>
-              {rows.map((r) => <td class="num">{r.toolCount == null ? <span class="none" title={why(r)}>—</span> : num(r.toolCount)}</td>)}
+              {rows.map((r) => <td class="num">{r.toolCount == null ? <span class="none" title={why(r)}>–</span> : num(r.toolCount)}</td>)}
             </tr>
             <tr>
               <th scope="row">Tokens<span class="sub">context the tool definitions take in Claude</span></th>
               {rows.map((r) => (
                 <td class={`num ${r === cheapest && dearest ? 'best' : ''} ${r === dearest && cheapest ? 'worst' : ''}`}>
-                  {r.tokens == null ? <span class="none" title={why(r)}>—</span> : <><b>{r.exact ? '' : '≈ '}{num(r.tokens)}</b><span class="sub">{r.source === 'package' ? `publisher's package ${r.package ?? ''}, ${r.exact ? 'exact' : 'estimate'}` : r.exact ? 'exact, count_tokens' : 'estimate, o200k_base'}{r === cheapest && dearest ? ' · cheapest' : ''}{r === dearest && cheapest ? ' · most expensive' : ''}</span></>}
+                  {r.tokens == null ? <span class="none" title={why(r)}>–</span> : <><b>{r.exact ? '' : '≈ '}{num(r.tokens)}</b><span class="sub">{r.source === 'package' ? `publisher's package ${r.package ?? ''}, ${r.exact ? 'exact' : 'estimate'}` : r.exact ? 'exact, count_tokens' : 'estimate, o200k_base'}{r === cheapest && dearest ? ' · cheapest' : ''}{r === dearest && cheapest ? ' · most expensive' : ''}</span></>}
                 </td>
               ))}
             </tr>
             <tr>
               <th scope="row">Of a 200k window</th>
-              {rows.map((r) => <td class="num">{r.shareOf200k == null ? <span class="none" title={why(r)}>—</span> : `${r.shareOf200k} %`}</td>)}
+              {rows.map((r) => <td class="num">{r.shareOf200k == null ? <span class="none" title={why(r)}>–</span> : `${r.shareOf200k} %`}</td>)}
             </tr>
+            {anyStars && (
+              <tr>
+                <th scope="row">GitHub stars<span class="sub">of the repository the entry names</span></th>
+                {rows.map((r) => <td class={`num ${r === mostStars ? 'best' : ''}`}>{r.stars == null ? <span class="none" title={noCount(r, 'GitHub repository')}>–</span> : <>{num(r.stars)}{r === mostStars && <span class="sub">most stars</span>}</>}</td>)}
+              </tr>
+            )}
+            {anyDownloads && (
+              <tr>
+                <th scope="row">npm / week<span class="sub">downloads of the package, seven days</span></th>
+                {rows.map((r) => <td class="num">{r.npmDownloads == null ? <span class="none" title={noCount(r, 'npm package')}>–</span> : num(r.npmDownloads)}</td>)}
+              </tr>
+            )}
             <tr>
               <th scope="row">Initialize</th>
-              {rows.map((r) => <td class={`num ${r === fastest && measuredInit > 1 ? 'best' : ''}`}>{r.initMs == null ? <span class="none" title={why(r)}>—</span> : <>{num(r.initMs)} ms{r === fastest && measuredInit > 1 && <span class="sub">fastest</span>}</>}</td>)}
+              {rows.map((r) => <td class={`num ${r === fastest && measuredInit > 1 ? 'best' : ''}`}>{r.initMs == null ? <span class="none" title={why(r)}>–</span> : <>{num(r.initMs)} ms{r === fastest && measuredInit > 1 && <span class="sub">fastest</span>}</>}</td>)}
             </tr>
             <tr>
               <th scope="row">Protocol</th>
-              {rows.map((r) => <td class="mono">{r.protocolVersion ?? <span class="none" title={why(r)}>—</span>}</td>)}
+              {rows.map((r) => <td class="mono">{r.protocolVersion ?? <span class="none" title={why(r)}>–</span>}</td>)}
             </tr>
             <tr>
               <th scope="row">Probed</th>
-              {rows.map((r) => <td>{r.probedAt ? date(r.probedAt) : <span class="none" title={why(r)}>—</span>}</td>)}
+              {rows.map((r) => <td>{r.probedAt ? date(r.probedAt) : <span class="none" title={why(r)}>–</span>}</td>)}
             </tr>
           </tbody>
         </table>
       </div>
 
-      <p class="muted small cmp-note">A number with ≈ is the o200k_base estimate; the others are exact Claude counts. A server that needs sign-in is compared by the count of its publisher's package when the board has one, and its cell says so: the remote server can list other tools. A dash has a reason on hover. The same comparison for an agent: the tool <code>compare_servers</code> of <code>https://mcpcost.ulehla.dev/mcp</code> with <code>{mcpArgs}</code>, also as CSV with <code>"format": "csv"</code>.</p>
+      <p class="muted small cmp-note">A number with ≈ is the o200k_base estimate; the others are exact Claude counts. A server that needs sign-in is compared by the count of its publisher's package when the board has one, and its cell says so: the remote server can list other tools. {anyStars && 'Stars count for a whole repository, so a small server in a big project has the stars of the project; they are a sign of use, not of quality. '}{anyMaker && 'A server with the tag "official" is the one that the maker of the product publishes; the tag says who publishes it, not that it is better. '}A dash has a reason on hover. The same comparison for an agent: the tool <code>compare_servers</code> of <code>https://mcpcost.ulehla.dev/mcp</code> with <code>{mcpArgs}</code>, also as CSV with <code>"format": "csv"</code>.</p>
     </>
   )}
 
@@ -157,6 +177,7 @@ const why = (r: CompareRow): string => (r.status === 'unknown' ? 'not on the boa
   table.cmp thead th { vertical-align: top; text-transform: none; letter-spacing: 0; font-family: var(--font-sans); white-space: normal; }
   table.cmp thead th .name { display: block; font-family: var(--font-mono); font-size: 0.82rem; font-weight: 600; letter-spacing: 0; line-height: 1.35; color: var(--ink); overflow-wrap: break-word; word-break: normal; hyphens: none; text-decoration: none; }
   table.cmp thead th a.name:hover { color: var(--accent); }
+  table.cmp thead th .maker { display: inline-block; margin-top: 0.4rem; }
   table.cmp thead th .host { display: block; margin-top: 0.25rem; font-family: var(--font-mono); font-size: 0.72rem; font-weight: 400; color: var(--ink-faint); overflow-wrap: anywhere; }
   table.cmp .cmp-label, table.cmp tbody th { width: 9.5rem; position: sticky; left: 0; z-index: 1; background: var(--surface); }
   table.cmp thead .cmp-label { background: color-mix(in oklab, var(--accent) 8%, var(--surface)); }
