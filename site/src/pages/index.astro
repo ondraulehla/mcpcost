@@ -69,7 +69,7 @@ const jsonld = {
     </section>
   </div>
 
-  <nav class="links" aria-label="Sections">
+  <nav class:list={['links', TOPICS_LIVE && 'lead']} aria-label="Sections">
     <a href="/servers">Servers<span>a page for each one: search, filter, sort</span></a>
     {TOPICS_LIVE && <a href="/for">By job<span>which server for Postgres, GitHub, a browser</span></a>}
     <a href="/tokens">Tokens<span>what a server costs</span></a>
@@ -103,6 +103,20 @@ const jsonld = {
   .panel p { margin: 0.75rem 0 0; }
   .encyclopedia { margin: 1.25rem 0 0; max-width: 46rem; }
   .links { margin-top: 1.5rem; }
+  /*
+   * Seven links. An auto-fit grid put six in a row and left the seventh alone, with five empty cells next to it. The
+   * first link is the main one and takes two cells, so the links fill each row: eight cells in four columns, then in
+   * two columns, then one column on a phone.
+   */
+  .links.lead { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .links.lead a:first-child { grid-column: span 2; }
+  @media (max-width: 860px) {
+    .links.lead { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 460px) {
+    .links.lead { grid-template-columns: minmax(0, 1fr); }
+    .links.lead a:first-child { grid-column: auto; }
+  }
   .today { margin-top: 1.5rem; }
   .today .stats { margin-top: 0; }
   .why { margin: 2.5rem 0 0; padding: 1rem 1.25rem; border: 1px solid var(--line); font-size: 0.95rem; line-height: 1.625; color: var(--ink-muted); }
