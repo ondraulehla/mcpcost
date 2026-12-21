@@ -34,6 +34,12 @@ export interface CompareRow {
   /** The publisher's package, when source is "package". */
   package?: string | null;
   shareOf200k?: number | null;
+  /** GitHub stars of the repository that the registry entry names. Several servers of one repository have the same count. */
+  stars?: number | null;
+  /** npm downloads of the last seven days for the package that the entry names. */
+  npmDownloads?: number | null;
+  /** The maker of the product, when this is the server that the maker publishes (the board's own list, kept by hand). */
+  official?: string | null;
   initMs?: number | null;
   protocolVersion?: string | null;
   probedAt?: string | null;
@@ -52,6 +58,8 @@ export interface Comparison {
   mostExpensive: string | null;
   /** Tokens between the most expensive and the cheapest. */
   tokenSpread: number | null;
+  /** The name with the most GitHub stars, when two or more rows have a count. A sign of use, not of quality. */
+  mostStars: string | null;
   format: CompareFormat;
 }
 
@@ -82,6 +90,9 @@ export function rowFromBoard(j: Record<string, unknown>, fallbackName: string): 
     source: tokens == null ? null : byPackage ? 'package' : 'server',
     package: byPackage && typeof pkg!.package === 'string' ? (pkg!.package as string) : null,
     shareOf200k: num('shareOf200k') ?? (tokens != null ? Number(((tokens / 200_000) * 100).toFixed(2)) : null),
+    stars: num('stars'),
+    npmDownloads: num('npmDownloads'),
+    official: str('official'),
     initMs: latency?.initialize ?? null,
     protocolVersion: str('protocolVersion'),
     probedAt: str('probedAt'),
@@ -106,12 +117,14 @@ export function compare(servers: CompareRow[], format: CompareFormat = 'json'): 
   const measured = servers.filter((r) => r.tokens != null) as Array<CompareRow & { tokens: number }>;
   const sorted = [...measured].sort((a, b) => a.tokens - b.tokens);
   const enough = sorted.length >= 2;
+  const starred = (servers.filter((r) => r.stars != null) as Array<CompareRow & { stars: number }>).sort((a, b) => b.stars - a.stars);
   return {
     servers,
     measured: measured.length,
     cheapest: enough ? sorted[0].name : null,
     mostExpensive: enough ? sorted[sorted.length - 1].name : null,
     tokenSpread: enough ? sorted[sorted.length - 1].tokens - sorted[0].tokens : null,
+    mostStars: starred.length >= 2 && starred[0].stars > starred[1].stars ? starred[0].name : null,
     format
   };
 }
@@ -123,6 +136,9 @@ const COLUMNS: Array<[string, (r: CompareRow) => string]> = [
   ['tools', (r) => (r.toolCount == null ? '' : String(r.toolCount))],
   ['tokens', (r) => (r.tokens == null ? '' : `${r.exact ? '' : '≈ '}${r.tokens}`)],
   ['of 200k', (r) => (r.shareOf200k == null ? '' : `${r.shareOf200k} %`)],
+  ['stars', (r) => (r.stars == null ? '' : String(r.stars))],
+  ['npm / week', (r) => (r.npmDownloads == null ? '' : String(r.npmDownloads))],
+  ['maker', (r) => r.official ?? ''],
   ['initialize ms', (r) => (r.initMs == null ? '' : String(r.initMs))],
   ['protocol', (r) => r.protocolVersion ?? ''],
   ['probed', (r) => (r.probedAt ?? '').slice(0, 10)],
@@ -134,9 +150,13 @@ const COLUMNS: Array<[string, (r: CompareRow) => string]> = [
 export function formatComparison(c: Comparison): string {
   if (c.format === 'json') return JSON.stringify(c, null, 2);
   const byPackage = c.servers.some((r) => r.source === 'package') ? ' A row with a package in "count from" needs sign-in: its numbers are those of the publisher\'s package, and the remote server can list other tools.' : '';
+  const makers = c.servers.filter((r) => r.official);
+  const use =
+    (c.mostStars ? ` Most GitHub stars: ${c.mostStars}; stars count for a whole repository.` : '') +
+    (makers.length ? ` From the maker of the product: ${makers.map((r) => `${r.name} (${r.official})`).join(', ')}.` : '');
   const summary = c.cheapest
-    ? `Cheapest: ${c.cheapest}. Most expensive: ${c.mostExpensive}. Spread: ${c.tokenSpread} tokens. "≈" marks an o200k_base estimate; the others are exact Claude counts.${byPackage}`
-    : `${c.measured} of ${c.servers.length} servers have a token number; the spread needs two.${byPackage}`;
+    ? `Cheapest: ${c.cheapest}. Most expensive: ${c.mostExpensive}. Spread: ${c.tokenSpread} tokens. "≈" marks an o200k_base estimate; the others are exact Claude counts.${byPackage}${use}`
+    : `${c.measured} of ${c.servers.length} servers have a token number; the spread needs two.${byPackage}${use}`;
   if (c.format === 'csv') {
     const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
     const lines = [COLUMNS.map(([h]) => h).join(',')];
@@ -144,7 +164,7 @@ export function formatComparison(c: Comparison): string {
     return lines.join('\n') + '\n';
   }
   const cell = (v: string) => v.replace(/\|/g, '\\|');
-  const lines = [`| ${COLUMNS.map(([h]) => h).join(' | ')} |`, `|${COLUMNS.map(([h]) => (['tools', 'tokens', 'of 200k', 'initialize ms'].includes(h) ? '---:' : '---')).join('|')}|`];
+  const lines = [`| ${COLUMNS.map(([h]) => h).join(' | ')} |`, `|${COLUMNS.map(([h]) => (['tools', 'tokens', 'of 200k', 'stars', 'npm / week', 'initialize ms'].includes(h) ? '---:' : '---')).join('|')}|`];
   for (const r of c.servers) lines.push(`| ${COLUMNS.map(([, f]) => cell(f(r))).join(' | ')} |`);
   return `${lines.join('\n')}\n\n${summary}\n`;
 }

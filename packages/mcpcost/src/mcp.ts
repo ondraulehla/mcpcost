@@ -196,7 +196,7 @@ const TOOLS = [
     name: 'compare_servers',
     title: 'Compare servers side by side',
     description:
-      'Puts two to five servers next to each other from the board\'s latest daily probe: status, how a client gets in, tool count, token cost (exact in Claude when counted, else the estimate), share of a 200k window and initialize latency, with the cheapest, the most expensive and the spread. A server that needs sign-in is compared by the count of its publisher\'s package when the board has one; its row then has source "package". Use it to choose between servers that do the same job; use lookup_server for the full record of one server, search_servers to find candidates, and measure_server to measure a server that is not in the registry. Instant, no connection to the servers, with registry names or endpoint URLs as the registry lists them. A name the board does not know gets a row with status "unknown" and the comparison goes on. format picks the text layout (JSON, a Markdown table, or CSV to paste into a spreadsheet); the structured content is always JSON.',
+      'Puts two to five servers next to each other from the board\'s latest daily probe: status, how a client gets in, tool count, token cost (exact in Claude when counted, else the estimate), share of a 200k window, GitHub stars, npm downloads of a week and initialize latency, with the cheapest, the most expensive and the spread. A row has `official` when the maker of the product publishes that server. A server that needs sign-in is compared by the count of its publisher\'s package when the board has one; its row then has source "package". Use it to choose between servers that do the same job; use lookup_server for the full record of one server, search_servers to find candidates, and measure_server to measure a server that is not in the registry. Instant, no connection to the servers, with registry names or endpoint URLs as the registry lists them. A name the board does not know gets a row with status "unknown" and the comparison goes on. format picks the text layout (JSON, a Markdown table, or CSV to paste into a spreadsheet); the structured content is always JSON.',
     annotations: READ_ONLY,
     inputSchema: {
       type: 'object',
@@ -228,6 +228,9 @@ const TOOLS = [
               source: { type: 'string', description: "Where tokens and toolCount are from: \"server\" for the server's own tools/list, \"package\" for the publisher's package of a server that needs sign-in. Say so when you give a package number." },
               package: { type: 'string', description: "The publisher's package, when source is package" },
               shareOf200k: { type: 'number' },
+              stars: { type: 'integer', description: 'GitHub stars of the repository that the registry entry names: a sign of use. Several servers of one repository have the same count' },
+              npmDownloads: { type: 'integer', description: 'npm downloads of the last seven days for the package that the entry names: a second sign of use, for one package' },
+              official: { type: 'string', description: 'The maker of the product, when this is the server that the maker publishes; null for every other server' },
               initMs: { type: 'integer' },
               protocolVersion: { type: 'string' },
               probedAt: { type: 'string' },
@@ -240,6 +243,7 @@ const TOOLS = [
         cheapest: { type: ['string', 'null'], description: 'The server with the fewest tokens, when two or more rows are measured' },
         mostExpensive: { type: ['string', 'null'] },
         tokenSpread: { type: ['integer', 'null'], description: 'Tokens between the most expensive and the cheapest' },
+        mostStars: { type: ['string', 'null'], description: 'The server with the most GitHub stars, when two or more rows have a count' },
         format: { type: 'string', enum: ['json', 'markdown', 'csv'] }
       }
     }

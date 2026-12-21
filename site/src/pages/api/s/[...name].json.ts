@@ -3,6 +3,7 @@ import { bundleOf, findByPackage, getHistory, getServer, listingsOf } from '../.
 import { failureOf } from '../../../lib/diagnosis';
 import { label } from '../../../lib/format';
 import { gatedExtras } from '../../../lib/gated';
+import { officialBrand } from '../../../lib/official';
 
 /** One server as JSON: the latest probe plus its history. */
 export const GET: APIRoute = async ({ params, site }) => {
@@ -46,6 +47,8 @@ export const GET: APIRoute = async ({ params, site }) => {
       stars: server.stars ?? null,
       // npm downloads of the last seven days of the package that the entry names.
       npmDownloads: server.npm_downloads ?? null,
+      // The maker of the product, when this is the server that the maker publishes (src/lib/official.ts); else null.
+      official: officialBrand(server.name) ?? null,
       claudeTokens: server.claude_tokens,
       claudeTokensClaudeCode: server.claude_tokens_cc,
       claudeModel: server.claude_model,

@@ -912,7 +912,7 @@
       {
         "name": "compare_servers",
         "title": "Compare servers side by side",
-        "description": "Puts two to five registry servers next to each other from the board's latest daily probe: status, how a client gets in, tool count, token cost (exact in Claude when counted, else the estimate), share of a 200k window and initialize latency, with the cheapest, the most expensive and the spread. Use it to choose between servers that do the same job; use lookup_server for the full record of one server, search_servers to find candidates, and check_server for a URL that is not in the registry. Instant, no connection to the servers. A name the board does not know gets a row with status \"unknown\" and the comparison goes on. format picks the text layout (JSON, a Markdown table, or CSV to paste into a spreadsheet); the structured content is always JSON. A server that needs sign-in is compared by the count of its publisher's package when the board has one; its row then has source \"package\".",
+        "description": "Puts two to five registry servers next to each other from the board's latest daily probe: status, how a client gets in, tool count, token cost (exact in Claude when counted, else the estimate), share of a 200k window, GitHub stars, npm downloads of a week and initialize latency, with the cheapest, the most expensive and the spread. A row has `official` when the maker of the product publishes that server: name it first, then the server that people use (stars), then a lighter one. Use it to choose between servers that do the same job; use lookup_server for the full record of one server, search_servers to find candidates, and check_server for a URL that is not in the registry. Instant, no connection to the servers. A name the board does not know gets a row with status \"unknown\" and the comparison goes on. format picks the text layout (JSON, a Markdown table, or CSV to paste into a spreadsheet); the structured content is always JSON. A server that needs sign-in is compared by the count of its publisher's package when the board has one; its row then has source \"package\".",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -1065,6 +1065,35 @@
                     ],
                     "description": "Percent of a 200k window"
                   },
+                  "stars": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "GitHub stars of the repository that the registry entry names: a sign of use. Several servers of one repository have the same count"
+                  },
+                  "npmDownloads": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "npm downloads of the last seven days for the package that the entry names: a second sign of use, for one package"
+                  },
+                  "official": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The maker of the product, when this is the server that the maker publishes; null for every other server"
+                  },
                   "initMs": {
                     "anyOf": [
                       {
@@ -1142,6 +1171,13 @@
               ],
               "description": "Tokens between the most expensive and the cheapest"
             },
+            "mostStars": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The server with the most GitHub stars, when two or more rows have a count. A sign of use, not of quality"
+            },
             "format": {
               "type": "string",
               "enum": [
@@ -1157,6 +1193,7 @@
             "cheapest",
             "mostExpensive",
             "tokenSpread",
+            "mostStars",
             "format"
           ],
           "additionalProperties": true,

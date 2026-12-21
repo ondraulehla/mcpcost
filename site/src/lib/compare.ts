@@ -1,6 +1,7 @@
 import { findByUrl, getServer } from './db';
 import { label } from './format';
 import { packageCount } from './gated';
+import { officialBrand } from './official';
 import { compare, unknownRow, type CompareFormat, type CompareRow, type Comparison } from '../../../packages/mcpcost/src/compare.ts';
 
 const SITE = 'https://mcpcost.ulehla.dev';
@@ -38,6 +39,7 @@ export async function compareOnBoard(ids: string[], format: CompareFormat = 'jso
         exact: byPackage ? pkg!.claudeTokens != null : s.claude_tokens != null,
         source: tokens == null ? null : byPackage ? 'package' : 'server', package: byPackage ? pkg!.package : null,
         shareOf200k: tokens != null ? Number(((tokens / 200_000) * 100).toFixed(2)) : null,
+        stars: s.stars ?? null, npmDownloads: s.npm_downloads ?? null, official: officialBrand(s.name) ?? null,
         initMs: s.init_ms, protocolVersion: s.protocol_version, probedAt: s.probed_at, page: `${SITE}/s/${s.name}`
       };
     })

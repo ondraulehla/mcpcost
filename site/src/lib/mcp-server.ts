@@ -281,7 +281,7 @@ function build(): McpServer {
     {
       title: 'Compare servers side by side',
       description:
-        "Puts two to five registry servers next to each other from the board's latest daily probe: status, how a client gets in, tool count, token cost (exact in Claude when counted, else the estimate), share of a 200k window and initialize latency, with the cheapest, the most expensive and the spread. Use it to choose between servers that do the same job; use lookup_server for the full record of one server, search_servers to find candidates, and check_server for a URL that is not in the registry. Instant, no connection to the servers. A name the board does not know gets a row with status \"unknown\" and the comparison goes on. format picks the text layout (JSON, a Markdown table, or CSV to paste into a spreadsheet); the structured content is always JSON. A server that needs sign-in is compared by the count of its publisher's package when the board has one; its row then has source \"package\".",
+        "Puts two to five registry servers next to each other from the board's latest daily probe: status, how a client gets in, tool count, token cost (exact in Claude when counted, else the estimate), share of a 200k window, GitHub stars, npm downloads of a week and initialize latency, with the cheapest, the most expensive and the spread. A row has `official` when the maker of the product publishes that server: name it first, then the server that people use (stars), then a lighter one. Use it to choose between servers that do the same job; use lookup_server for the full record of one server, search_servers to find candidates, and check_server for a URL that is not in the registry. Instant, no connection to the servers. A name the board does not know gets a row with status \"unknown\" and the comparison goes on. format picks the text layout (JSON, a Markdown table, or CSV to paste into a spreadsheet); the structured content is always JSON. A server that needs sign-in is compared by the count of its publisher's package when the board has one; its row then has source \"package\".",
       annotations: READ_ONLY,
       inputSchema: {
         servers: z.array(z.string()).min(2).max(5).describe("Two to five registry names (io.github.owner/name) or the servers' https URLs as the registry lists them"),
@@ -302,6 +302,9 @@ function build(): McpServer {
           source: z.enum(['server', 'package']).nullable().optional().describe("Where tokens and toolCount are from: the server's own tools/list, or the publisher's package for a server that needs sign-in. Say so when you give a package number."),
           package: nullableStr('The publisher\'s package, when source is package'),
           shareOf200k: z.number().nullable().optional().describe('Percent of a 200k window'),
+          stars: nullableInt('GitHub stars of the repository that the registry entry names: a sign of use. Several servers of one repository have the same count').optional(),
+          npmDownloads: nullableInt('npm downloads of the last seven days for the package that the entry names: a second sign of use, for one package').optional(),
+          official: nullableStr('The maker of the product, when this is the server that the maker publishes; null for every other server'),
           initMs: nullableInt('initialize latency, milliseconds'),
           protocolVersion: nullableStr('The negotiated protocol version'),
           probedAt: nullableStr('ISO 8601 time of the probe'),
@@ -312,6 +315,7 @@ function build(): McpServer {
         cheapest: z.string().nullable().describe('The server with the fewest tokens, when two or more rows are measured'),
         mostExpensive: z.string().nullable(),
         tokenSpread: z.number().int().nullable().describe('Tokens between the most expensive and the cheapest'),
+        mostStars: z.string().nullable().describe('The server with the most GitHub stars, when two or more rows have a count. A sign of use, not of quality'),
         format: z.enum(['json', 'markdown', 'csv'])
       }
     },

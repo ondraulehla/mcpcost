@@ -31,8 +31,8 @@ describe('compare_servers', () => {
     expect(md).toContain('| io.github.b/b | ok |  | 3 | ≈ 900 |');
     expect(md).toContain('Cheapest: io.github.b/b. Most expensive: io.github.a/a. Spread: 3100 tokens.');
     const csv = formatComparison(compare([a, b], 'csv'));
-    expect(csv.split('\n')[0]).toBe('server,status,access,tools,tokens,of 200k,initialize ms,protocol,probed,count from');
-    expect(csv.split('\n')[1]).toBe('io.github.a/a,alive,,10,4000,2 %,300,2025-11-25,2026-10-24,');
+    expect(csv.split('\n')[0]).toBe('server,status,access,tools,tokens,of 200k,stars,npm / week,maker,initialize ms,protocol,probed,count from');
+    expect(csv.split('\n')[1]).toBe('io.github.a/a,alive,,10,4000,2 %,,,,300,2025-11-25,2026-10-24,');
   });
 
   it('compares a server that needs sign-in by the count of its publisher\'s package, and says where the number is from', () => {
@@ -46,9 +46,26 @@ describe('compare_servers', () => {
     const out = compare([a, gated], 'markdown');
     expect(out.mostExpensive).toBe('com.gated/mcp');
     const md = formatComparison(out);
-    expect(md).toContain('| com.gated/mcp | auth | oauth-dcr | 24 | 33274 | 16.64 % |  |  |  | package @gated/mcp-server |');
+    expect(md).toContain('| com.gated/mcp | auth | oauth-dcr | 24 | 33274 | 16.64 % |  |  |  |  |  |  | package @gated/mcp-server |');
     expect(md).toContain('its numbers are those of the publisher\'s package');
     expect(formatComparison(compare([a, b], 'markdown'))).not.toContain('publisher');
-    expect(formatComparison(compare([a, gated], 'csv')).split('\n')[2]).toBe('com.gated/mcp,auth,oauth-dcr,24,33274,16.64 %,,,,package @gated/mcp-server');
+    expect(formatComparison(compare([a, gated], 'csv')).split('\n')[2]).toBe('com.gated/mcp,auth,oauth-dcr,24,33274,16.64 %,,,,,,,package @gated/mcp-server');
+  });
+
+  it('has the GitHub stars, the npm downloads and the maker of each row, and names the row with the most stars', () => {
+    const maker = rowFromBoard({ name: 'com.notion/mcp', status: 'auth', official: 'Notion', stars: null, npmDownloads: null }, 'com.notion/mcp');
+    const used = rowFromBoard({ name: 'io.github.x/notion', status: 'ok', toolsTokens: 900, stars: 4200, npmDownloads: 81000 }, 'io.github.x/notion');
+    const small = rowFromBoard({ name: 'io.github.y/notion', status: 'ok', toolsTokens: 300, stars: 12 }, 'io.github.y/notion');
+    const out = compare([maker, used, small], 'markdown');
+    expect(out.servers[1]).toMatchObject({ stars: 4200, npmDownloads: 81000, official: null });
+    expect(out.servers[0].official).toBe('Notion');
+    expect(out.mostStars).toBe('io.github.x/notion');
+    const md = formatComparison(out);
+    expect(md).toContain('Most GitHub stars: io.github.x/notion');
+    expect(md).toContain('From the maker of the product: com.notion/mcp (Notion).');
+    expect(formatComparison(compare([maker, used, small], 'csv')).split('\n')[2]).toBe('io.github.x/notion,ok,,,≈ 900,0.45 %,4200,81000,,,,,');
+    // One row with a count, or the same count in two rows, names no row.
+    expect(compare([maker, used]).mostStars).toBeNull();
+    expect(compare([used, { ...small, stars: 4200 }]).mostStars).toBeNull();
   });
 });
