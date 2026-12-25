@@ -5,6 +5,7 @@ import { reportUrl } from '../../lib/report';
 import { serverPage, similarByTitle, listingsOf, bundleOf } from '../../lib/db';
 import { bucket, label, ms, num, tokens, date, windowShare, modelName } from '../../lib/format';
 import { fixFor } from '../../lib/fixes';
+import { needsUserPath } from '../../lib/diagnosis';
 
 const name = Astro.params.name ?? '';
 // One round trip for the row, its history, its siblings and the latest run.
@@ -178,10 +179,10 @@ switch (server.status) {
     hints.push('The package installs, but it has no executable to run. Add a bin entry (npm) or a console script entry point (PyPI).');
     break;
   case 'needs_env':
-    hints.push('The server exits because an environment variable is missing. The probe starts the package without secrets. A server that starts without secrets and asks for them on the first tool call is measured.');
+    hints.push(needsUserPath(server.error) ? 'The bundle needs a file or a directory of the user, which its manifest marks as required. The probe has no such path, so the server stops at start and is not measured. This is what the manifest says, not a fault of the server. A server that starts with no such path and reports the missing setup on the first tool call is measured.' : 'The server exits because an environment variable is missing. The probe starts the package without secrets. A server that starts without secrets and asks for them on the first tool call is measured.');
     break;
   case 'needs_args':
-    hints.push('The server needs command line arguments that the registry entry does not list. Add them to the package arguments in the registry entry.');
+    hints.push(needsUserPath(server.error) ? 'The bundle needs a file or a directory of the user, which its manifest marks as required. The probe has no such path, so the server stops at start and is not measured. This is what the manifest says, not a fault of the server. A server that starts with no such path and reports the missing setup on the first tool call is measured.' : 'The server needs command line arguments that the registry entry does not list. Add them to the package arguments in the registry entry.');
     break;
   case 'needs_network':
     hints.push('The server tries to reach the network on start. The probe runs in a container with the network off, so a server that connects lazily, on the first tool call, is measured.');

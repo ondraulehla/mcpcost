@@ -288,6 +288,51 @@ export type StdioStatus = ProbeResult['status'] | 'install_failed' | 'no_bin' | 
  * says to move to MCPServer or to pin mcp<2. A package that asks for mcp with no upper bound gets 2.x from a plain
  * install, the same as anyone who runs it with uvx.
  */
+/** What an MCPB manifest says about one value that the user gives (user_config). */
+export interface BundleValue {
+  default?: unknown;
+  type?: string;
+  title?: string;
+  description?: string;
+  sensitive?: boolean;
+  required?: boolean;
+}
+
+/**
+ * The files and directories of the user that an MCPB bundle cannot start without: each value of user_config that is
+ * required, has no default, has the type "directory" or "file", and is in the arguments or the environment of the
+ * start command. The probe has no such path. A text or a key can get a placeholder and most servers start with one;
+ * a path must be there, with the content that the server reads at start.
+ *
+ * Issue 19 (2026-12-21, from the publisher): novaspace-connector takes the directory of a paired profile as its one
+ * argument and stops when the profile is not there. The board said "crashed on start" for a server that does what
+ * its manifest says.
+ */
+export function bundlePaths(userConfig: Record<string, BundleValue> | undefined, config: { args?: string[]; env?: Record<string, string> } | undefined): Array<{ key: string; title: string; where: 'args' | 'env' }> {
+  const out: Array<{ key: string; title: string; where: 'args' | 'env' }> = [];
+  const uses = (texts: string[], key: string) => texts.some((t) => String(t).includes(`\${user_config.${key}}`));
+  for (const [key, u] of Object.entries(userConfig ?? {})) {
+    if (!u || u.required === false || u.default != null || (u.type !== 'directory' && u.type !== 'file')) continue;
+    const where = uses(config?.args ?? [], key) ? 'args' : uses(Object.values(config?.env ?? {}), key) ? 'env' : undefined;
+    if (where) out.push({ key, title: (u.title ?? key).replace(/\s+/g, ' ').trim().slice(0, 80), where });
+  }
+  return out;
+}
+
+/**
+ * The result of a bundle that stopped at start and that needs a path of the user (bundlePaths): it needs setup, and it
+ * did not crash. The status is needs_args when the path is an argument, else needs_env. The error names the value and
+ * keeps what the process printed. Any other result stays as it is.
+ */
+export function bundleNeedsPath(status: StdioStatus, text: string, paths: ReturnType<typeof bundlePaths>): { status: StdioStatus; text: string } {
+  if (status !== 'crashed' || !paths.length) return { status, text };
+  const names = paths.map((p) => `"${p.title}" (user_config.${p.key})`).join(', ');
+  return {
+    status: paths.some((p) => p.where === 'args') ? 'needs_args' : 'needs_env',
+    text: `requires a file or directory of the user that the probe does not have: ${names}. The process printed: ${text}`
+  };
+}
+
 export const FASTMCP_MOVED = /No module named '?mcp\.server\.fastmcp'?/;
 
 /** The pin to install a crashed package with once more: mcp<2 for a PyPI package that stopped at the import of FastMCP. */

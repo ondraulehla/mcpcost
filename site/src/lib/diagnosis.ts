@@ -60,6 +60,9 @@ export function missingExtra(error: string | null | undefined, pkg: string): { r
   return { requirement: `${m[1]}[${m[2]}]`, own: pypiName(m[1]) === pypiName(pkg) };
 }
 
+/** The probe's text for a bundle that stopped because it needs a file or a directory of the user (probe/stdio-classify.ts, bundleNeedsPath). */
+export const needsUserPath = (error: string | null | undefined): boolean => /^requires a file or directory of the user/.test(error ?? '');
+
 const another = 'If you need the job done now, find another server with search_servers.';
 
 export function diagnose(s: Diagnosed): Diagnosis | undefined {
@@ -113,9 +116,12 @@ export function diagnose(s: Diagnosed): Diagnosis | undefined {
     case 'no_bin':
       return { cause: 'The package installs, but it has no command to run.', whatToDo: 'Look in the repository of the publisher for the start command (for example python -m <module>) and put that command in your client config.' };
     case 'needs_env':
-      return { cause: 'The package stops at start because an environment variable or a credential file is missing.', whatToDo: 'Set the variables that errorOutput and the README of the publisher name, in the "env" block of the server in your client config.' };
     case 'needs_args':
-      return { cause: 'The package stops at start because it needs command line arguments.', whatToDo: 'Add the arguments that errorOutput and the README of the publisher name to "args" of the server in your client config.' };
+      if (needsUserPath(s.error))
+        return { cause: 'The bundle needs a file or a directory of the user, which its manifest marks as required. The board has no such path, so it has no tool list. The server is not broken.', whatToDo: 'Install the bundle in your client and give it the path that errorOutput names. Read the documentation of the publisher for the setup that makes that file or directory.' };
+      return s.status === 'needs_env'
+        ? { cause: 'The package stops at start because an environment variable or a credential file is missing.', whatToDo: 'Set the variables that errorOutput and the README of the publisher name, in the "env" block of the server in your client config.' }
+        : { cause: 'The package stops at start because it needs command line arguments.', whatToDo: 'Add the arguments that errorOutput and the README of the publisher name to "args" of the server in your client config.' };
     case 'needs_network':
       return { cause: 'The package calls the network at start, and the board starts packages with the network off. It can work on your machine.', whatToDo: 'Start it on your machine: npx mcpcost starts each server of your config the way your client does and shows the result.' };
     case 'needs_old_sdk':

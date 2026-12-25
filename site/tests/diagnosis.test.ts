@@ -87,4 +87,14 @@ describe('a Python package that needs an extra to start', () => {
     const renamed = crashed('pypi:x==1', "ModuleNotFoundError: No module named 'mcp.server.fastmcp'. Try: pip install 'x[mcp]'");
     expect(renamed?.whatToDo).toContain('mcp<2');
   });
+
+  it('says that a bundle which needs a path of the user is not broken', () => {
+    const error = 'requires a file or directory of the user that the probe does not have: "NovaSpace gateway profile" (user_config.profile_directory). The process printed: MCP error -32000: Connection closed';
+    const d = diagnose({ status: 'needs_args', transport: 'stdio', url: 'mcpb:https://github.com/x/y/releases/download/v1/y.mcpb', error });
+    expect(d?.cause).toContain('The server is not broken');
+    expect(d?.whatToDo).toContain('the path that errorOutput names');
+    expect(diagnose({ status: 'needs_env', transport: 'stdio', url: 'mcpb:https://x.example/y.mcpb', error })?.cause).toContain('not broken');
+    expect(diagnose({ status: 'needs_args', transport: 'stdio', url: 'npm:x@1.0.0', error: 'usage: x <dir>' })?.whatToDo).toContain('"args"');
+    expect(diagnose({ status: 'needs_env', transport: 'stdio', url: 'npm:x@1.0.0', error: 'API_KEY is not set' })?.whatToDo).toContain('"env"');
+  });
 });

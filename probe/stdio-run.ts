@@ -17,7 +17,7 @@ import { priceTools } from '../packages/mcpcost/src/probe.js';
 import { probeStdioRaw } from '../packages/mcpcost/src/stdio.js';
 import type { RawTool } from '../packages/mcpcost/src/core.js';
 import { envNamesFromError } from '../packages/mcpcost/src/env-hints.js';
-import { classify, fallbackEnvs, placeholderEnv, runnerPlan, sdkPin, type EnvVar, type RunnerPlan, type StdioStatus } from './stdio-classify.js';
+import { bundleNeedsPath, bundlePaths, classify, fallbackEnvs, placeholderEnv, runnerPlan, sdkPin, type EnvVar, type RunnerPlan, type StdioStatus } from './stdio-classify.js';
 import { partOf, shardOf } from './shard.js';
 
 const run = promisify(execFile);
@@ -309,8 +309,11 @@ async function probeOci(t: Target, row: Row): Promise<Row> {
     row.env = Object.keys(used);
     row.result = attempt.parsed.result;
     row.tools = attempt.parsed.tools;
-    row.status = attempt.status;
-    if (row.status !== 'ok') row.error = attempt.text.slice(0, 300);
+    // A bundle that stopped and that needs a file or a directory of the user: it needs setup (issue 19).
+    const final = bundleNeedsPath(attempt.status, attempt.text, 'paths' in installed ? (installed as { paths: ReturnType<typeof bundlePaths> }).paths : []);
+    row.status = final.status;
+    // The text of this rule names the value and then has what the process printed, so it gets more room.
+    if (row.status !== 'ok') row.error = final.text.slice(0, final.status === attempt.status ? 300 : 500);
     return row;
   } finally {
     await runFor('docker', ['rm', '-f', name], 30_000, 'docker rm').catch(() => undefined);
@@ -326,7 +329,7 @@ const MCPB_MAX_BYTES = 200_000_000;
  * into the work directory as bundle/. Its manifest says how to start it (server.mcp_config, with the Linux override);
  * ${__dirname} is the bundle, ${user_config.*} a placeholder or the default, and the rest of the ${...} variables empty.
  */
-async function installMcpb(t: Target, dir: string): Promise<{ command: string[]; env: Record<string, string>; hints: EnvVar[] } | { status: StdioStatus; error: string }> {
+async function installMcpb(t: Target, dir: string): Promise<{ command: string[]; env: Record<string, string>; hints: EnvVar[]; paths: ReturnType<typeof bundlePaths> } | { status: StdioStatus; error: string }> {
   let res: Response;
   try {
     res = await fetch(t.pkg.identifier, { redirect: 'follow', signal: AbortSignal.timeout(Number(args['install-timeout'])) });
@@ -378,7 +381,7 @@ async function installMcpb(t: Target, dir: string): Promise<{ command: string[];
     if (!u || u.default != null) continue;
     hints.push({ name, description: [u.title, u.description].filter(Boolean).join('. '), isRequired: u.required !== false, isSecret: u.sensitive === true, ...(u.type && FORMAT[u.type] ? { format: FORMAT[u.type] } : {}) });
   }
-  return { command: [command, ...cmdArgs], env, hints };
+  return { command: [command, ...cmdArgs], env, hints, paths: bundlePaths(manifest.user_config, config) };
 }
 
 async function probeOne(t: Target): Promise<Row> {
@@ -479,8 +482,11 @@ async function probeOne(t: Target): Promise<Row> {
     row.env = Object.keys(used);
     row.result = attempt.parsed.result;
     row.tools = attempt.parsed.tools;
-    row.status = attempt.status;
-    if (row.status !== 'ok') row.error = attempt.text.slice(0, 300);
+    // A bundle that stopped and that needs a file or a directory of the user: it needs setup (issue 19).
+    const final = bundleNeedsPath(attempt.status, attempt.text, 'paths' in installed ? (installed as { paths: ReturnType<typeof bundlePaths> }).paths : []);
+    row.status = final.status;
+    // The text of this rule names the value and then has what the process printed, so it gets more room.
+    if (row.status !== 'ok') row.error = final.text.slice(0, final.status === attempt.status ? 300 : 500);
     return row;
   } catch (e) {
     row.status = /timed out/.test(String(e)) ? 'timeout' : 'error';

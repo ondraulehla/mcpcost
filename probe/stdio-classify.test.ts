@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { classify, fallbackEnvs, optionalEnvNames, placeholderEnv, runLine, runnerPlan, sdkPin, typedValue, withoutNames } from './stdio-classify.js';
+import { bundleNeedsPath, bundlePaths, classify, fallbackEnvs, optionalEnvNames, placeholderEnv, runLine, runnerPlan, sdkPin, typedValue, withoutNames } from './stdio-classify.js';
 import { stderrSummary } from '../packages/mcpcost/src/stdio.js';
 
 const closed = 'MCP error -32000: Connection closed';
@@ -239,4 +239,38 @@ test('the command line for a user has the runner\'s arguments, the version and t
   // uvx -p is a Python version, not a package.
   assert.equal(runLine('pypi', { identifier: 'tool', version: '1.0.0', runtimeHint: 'uvx', runtimeArguments: [{ type: 'named', name: '-p', value: '3.12' }] }), 'uvx -p 3.12 tool@1.0.0');
   assert.equal(runLine('pypi', { identifier: 'contextburn', version: '0.2.1', runtimeHint: 'uvx', packageArguments: [{ type: 'positional', value: 'mcp' }] }), 'uvx contextburn@0.2.1 mcp');
+});
+
+test('a bundle that stops for a directory of the user needs setup, and did not crash (issue 19)', () => {
+  // The manifest of novaspace-connector 1.38.0-rc.3 and what its process printed in the run of 2026-12-22.
+  const userConfig = { profile_directory: { type: 'directory', title: 'NovaSpace gateway profile', description: 'Select the existing private, paired profile directory on this Linux system.', required: true } };
+  const config = { command: 'node', args: ['${__dirname}/connector.cjs', '${user_config.profile_directory}'] };
+  const printed = `${closed}\nSTOPP: Lokales Gateway-Profil, Cloud-Adresse und bestätigte Leserechte prüfen.`;
+  assert.equal(classify({ status: 'error', error: printed }).status, 'crashed');
+  const paths = bundlePaths(userConfig, config);
+  assert.deepEqual(paths, [{ key: 'profile_directory', title: 'NovaSpace gateway profile', where: 'args' }]);
+  const out = bundleNeedsPath('crashed', printed, paths);
+  assert.equal(out.status, 'needs_args');
+  assert.match(out.text, /"NovaSpace gateway profile" \(user_config\.profile_directory\)/);
+  assert.match(out.text, /STOPP: Lokales Gateway-Profil/);
+  // A path in the environment: the same, as needs_env.
+  const inEnv = bundlePaths({ db: { type: 'file', required: true } }, { env: { DB_PATH: '${user_config.db}' } });
+  assert.deepEqual(inEnv, [{ key: 'db', title: 'db', where: 'env' }]);
+  assert.equal(bundleNeedsPath('crashed', printed, inEnv).status, 'needs_env');
+  // required is true when the manifest does not say.
+  assert.equal(bundlePaths({ d: { type: 'directory' } }, { args: ['${user_config.d}'] }).length, 1);
+});
+
+test('a bundle keeps its result when no path of the user is the cause', () => {
+  const args = { args: ['${user_config.v}'] };
+  // A text or a key gets a placeholder; a value with a default has one; an optional one is not needed; an unused one changes nothing.
+  assert.deepEqual(bundlePaths({ v: { type: 'string', required: true } }, args), []);
+  assert.deepEqual(bundlePaths({ v: { type: 'directory', required: true, default: '/data' } }, args), []);
+  assert.deepEqual(bundlePaths({ v: { type: 'directory', required: false } }, args), []);
+  assert.deepEqual(bundlePaths({ other: { type: 'directory', required: true } }, args), []);
+  assert.deepEqual(bundlePaths(undefined, args), []);
+  // A server that lists its tools with the placeholder is ok, and each other result stays.
+  const paths = bundlePaths({ v: { type: 'directory' } }, args);
+  for (const status of ['ok', 'needs_env', 'timeout', 'install_failed'] as const) assert.deepEqual(bundleNeedsPath(status, 'x', paths), { status, text: 'x' });
+  assert.deepEqual(bundleNeedsPath('crashed', 'x', []), { status: 'crashed', text: 'x' });
 });
