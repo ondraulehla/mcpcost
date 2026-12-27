@@ -4,6 +4,7 @@ import Layout from '../layouts/Layout.astro';
 import { latestRun, headline } from '../lib/db';
 import { num, pct, tokens, date, modelName } from '../lib/format';
 import { TOPICS_LIVE } from '../lib/topics';
+import { CLAUDE_LISTING } from '../lib/connect';
 
 const run = await latestRun(['topHosts', 'changes', 'heaviest']);
 const cost = run ? headline(run) : null;
@@ -67,6 +68,15 @@ const jsonld = {
       </div>
       <p class="muted small">Reads the configs of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI, starts each server and prints the cost per server. <code>--budget</code> makes it a CI check. <a href="https://www.npmjs.com/package/mcpcost" rel="noopener">npm</a> · <a href="https://github.com/ondraulehla/mcpcost#in-ci-as-a-github-action" rel="noopener">GitHub Action</a></p>
     </section>
+    <section class="panel wide" aria-labelledby="ask-h">
+      <h2 id="ask-h" class="panel-title">Ask your assistant</h2>
+      <p class="muted small">mcpcost is an MCP server too. Add it to Claude or to another client, and your assistant reads the board when you ask which server to use, if a server is up or what its tools cost. Five read-only tools, no sign-in.</p>
+      <div class="cells-row">
+        <a href={CLAUDE_LISTING} rel="noopener">Add to Claude</a>
+        <a href="/connect#claude-code">Claude Code</a>
+        <a href="/connect">Other clients</a>
+      </div>
+    </section>
   </div>
 
   <nav class:list={['links', TOPICS_LIVE && 'lead']} aria-label="Sections">
@@ -100,6 +110,8 @@ const jsonld = {
 <style>
   .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2.5rem; }
   .actions-grid .panel { margin: 0; }
+  .actions-grid .panel.wide { grid-column: 1 / -1; }
+  .actions-grid .panel.wide p { margin: 0; max-width: 46rem; }
   .panel p { margin: 0.75rem 0 0; }
   .encyclopedia { margin: 1.25rem 0 0; max-width: 46rem; }
   .links { margin-top: 1.5rem; }

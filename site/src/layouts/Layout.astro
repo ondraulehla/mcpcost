@@ -39,7 +39,8 @@ const nav: Array<[string, string]> = [
   ['/compare', 'Compare'],
   ['/statistics', 'Statistics'],
   ['/changes', 'Changes'],
-  ['/methodology', 'Method']
+  ['/methodology', 'Method'],
+  ['/connect', 'Connect']
 ];
 const year = new Date().getFullYear();
 // The canonical page is the path alone: /s/<name>?x=1 is /s/<name>. A noindex variant (a sorted or later list page)
@@ -146,7 +147,6 @@ import { TOPICS_LIVE } from '../lib/topics';
               {nav.map(([href, text]) => (
                 <a href={href} aria-current={path === href || (href !== '/' && path.startsWith(href)) ? 'page' : undefined}>{text}</a>
               ))}
-              <a href="/connect" aria-current={path === '/connect' ? 'page' : undefined}>Connect</a>
               <a href="https://github.com/ondraulehla/mcpcost" rel="noopener">GitHub</a>
               <a href="https://www.npmjs.com/package/mcpcost" rel="noopener">npx mcpcost</a>
             </nav>
@@ -533,6 +533,12 @@ import { TOPICS_LIVE } from '../lib/topics';
   .cells-row > :hover, .cells-row > :focus-visible { color: var(--surface); background-size: 100% 100%; }
   main .cells-row a { color: var(--accent); text-decoration: none; }
   main .cells-row a:hover { color: var(--surface); }
+  /* On a phone three cells in a row cut their text. Each cell takes a row of its own. */
+  @media (max-width: 520px) {
+    .cells-row { flex-direction: column; }
+    .cells-row > * { border-left: 0; border-top: 1px solid var(--line); }
+    .cells-row > :first-child { border-top: 0; }
+  }
   /* a code block with its Copy cell in the corner */
   .copyable { position: relative; margin: 0.75rem 0; }
   .copyable pre { margin: 0; padding-right: 5rem; }

@@ -1,10 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { MCP_URL, CLAUDE_LISTING, CLAUDE_CODE_ADD, PLUGIN_INSTALL, VSCODE_INSTALL } from '../lib/connect';
 // Rendered by the Worker, not prerendered: see methodology.astro. The page reads no data; the cache keeps it a day.
 Astro.response.headers.set('cache-control', 'public, max-age=3600, s-maxage=86400');
-const url = 'https://mcpcost.ulehla.dev/mcp';
-// The listing in the directory of Claude, published 2026-11-13 (claude.ai/directory/manage/mcpcost, "View listing").
-const claudeListing = 'https://claude.ai/directory/mcpcost';
+const url = MCP_URL;
+const claudeListing = CLAUDE_LISTING;
+// What a Cursor user puts in .cursor/mcp.json.
+const cursorConfig = JSON.stringify({ mcpServers: { mcpcost: { url } } });
 const tools: Array<{ name: string; title: string; does: string; ask: string }> = [
   { name: 'lookup_server', title: 'Look up a registry server', does: 'The newest daily probe of one server: status, how a client gets access, the exact token cost of its tools in Claude, the tool count, the latency and its most expensive tools.', ask: 'Is the GitHub MCP server up, and how many tokens do its tools cost?' },
   { name: 'search_servers', title: 'Search the registry board', does: 'Servers by words in their name, title, description or host, with filters, sorted by token cost.', ask: 'Find MCP servers for Postgres that answer without auth, the cheapest first.' },
@@ -33,11 +35,18 @@ const jsonld = {
     <h2 id="add-h" class="panel-title">Add it</h2>
     <p>The server speaks Streamable HTTP and needs no authentication. The URL:</p>
     <pre>{url}</pre>
+    <div class="cells-row">
+      <a href={claudeListing} rel="noopener">Add to Claude</a>
+      <button type="button" data-copy={CLAUDE_CODE_ADD}>Copy for Claude Code</button>
+      <a href={VSCODE_INSTALL}>Add to VS Code</a>
+    </div>
     <dl class="facts">
       <dt>Claude</dt><dd>mcpcost is in the Claude directory: open <a href={claudeListing} rel="noopener">its listing</a> and connect it there, or find <span class="mono">mcpcost</span> under Customize, Connectors. No sign-in is asked. To add it by hand, choose “Add custom connector” and give the URL above.</dd>
-      <dt>Claude Code</dt><dd><code>claude mcp add --transport http mcpcost {url}</code></dd>
+      <dt id="claude-code">Claude Code</dt><dd><code>{CLAUDE_CODE_ADD}</code><br />Or install the plugin in a Claude Code session: <code>{PLUGIN_INSTALL}</code>. The plugin adds the server and three skills. Claude uses a skill when the task fits it: an MCP server does not connect, you choose a server for a job, or you want the cost of your own config.</dd>
       <dt>ChatGPT</dt><dd>In developer mode, add a custom connector (app) with the URL above and no authentication.</dd>
-      <dt>Other clients</dt><dd>Cursor, VS Code, Windsurf and other clients that take a remote server: add an entry with the URL above to the MCP config of the client.</dd>
+      <dt>VS Code</dt><dd><a href={VSCODE_INSTALL}>Add to VS Code</a>: the link opens VS Code and asks before it adds the server. By hand: run “MCP: Add Server”, choose HTTP and give the URL above.</dd>
+      <dt>Cursor</dt><dd>Put this in <span class="mono">.cursor/mcp.json</span>: <code>{cursorConfig}</code></dd>
+      <dt>Other clients</dt><dd>Windsurf and other clients that take a remote server: add an entry with the URL above to the MCP config of the client.</dd>
       <dt>Local</dt><dd><code>npx -y mcpcost mcp</code> starts a stdio server with the four tools that read the board, and with two tools that measure a server or your own config on your machine. <a href="https://www.npmjs.com/package/mcpcost" rel="noopener">The package on npm</a>.</dd>
     </dl>
   </section>

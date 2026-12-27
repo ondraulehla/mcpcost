@@ -6,6 +6,8 @@
 
 mcpcost is the CLI of [mcpcost](https://github.com/ondraulehla/mcpcost), the board that probes every remote server in the official MCP registry. The board tells you about servers out there. mcpcost tells you about yours.
 
+No install is necessary to ask about a server in the registry. The board is an MCP server too, at `https://mcpcost.ulehla.dev/mcp` (Streamable HTTP, no sign-in). It is in the [Claude directory](https://claude.ai/directory/mcpcost), and [mcpcost.ulehla.dev/connect](https://mcpcost.ulehla.dev/connect) shows how to add it to Claude Code, VS Code, Cursor and ChatGPT.
+
 Every MCP server you configure hands your agent its tool definitions at the start of each session. Those definitions are tokens, and you pay for them in every turn. This command starts each configured server, lists its tools and tells you what they cost.
 
 ```
@@ -64,6 +66,8 @@ mcpcost --stdio "<command args>"  measure one local server (repeatable)
 ```
 
 `mcpcost mcp` serves the same measurements over stdio, so an agent can check a server before it is added to a config. Six tools: `measure_server` (a remote URL or a local command, probed now), `measure_config` (every server in a config file), and four that read the public board, which probes the whole registry daily, without contacting a server: `lookup_server`, `search_servers`, `compare_servers` (two to five side by side, as JSON, a Markdown table or CSV) and `registry_summary` (the whole registry in numbers). With `ANTHROPIC_API_KEY` in the environment the counts are exact. The repository's `Dockerfile` builds the same server for containers.
+
+The remote server at `https://mcpcost.ulehla.dev/mcp` has the four board tools and `check_server`, which probes a public URL from the board. Use it when the agent cannot start a local process: `claude mcp add --transport http mcpcost https://mcpcost.ulehla.dev/mcp`.
 
 ## How tokens are counted
 

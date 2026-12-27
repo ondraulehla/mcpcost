@@ -6,6 +6,8 @@
 
 **Live board: [mcpcost.ulehla.dev](https://mcpcost.ulehla.dev)**
 
+**Ask your assistant:** mcpcost is an MCP server too, at `https://mcpcost.ulehla.dev/mcp` (five read-only tools, no sign-in). [Add it to Claude](https://claude.ai/directory/mcpcost), or see [how to connect](https://mcpcost.ulehla.dev/connect) Claude Code, VS Code, Cursor and ChatGPT.
+
 The board is also an encyclopedia of MCP servers. Each server in the registry has a page with all that a probe can learn about it from outside: if it runs, how a client signs in, which tools it has and what they cost, how to start it, and where its code is.
 
 mcpcost probes every remote server in the [official MCP registry](https://registry.modelcontextprotocol.io) and records, for each one:

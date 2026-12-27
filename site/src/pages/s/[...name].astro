@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import { CLAUDE_LISTING, askAbout } from '../../lib/connect';
 import { indexableServer } from '../../lib/indexing';
 import { reportUrl } from '../../lib/report';
 import { serverPage, similarByTitle, listingsOf, bundleOf } from '../../lib/db';
@@ -33,6 +34,7 @@ const authHost = (() => { try { return access?.authorizationServers?.[0] ? new U
 const topTools = server.top_tools ? (JSON.parse(server.top_tools) as Array<{ name: string; tokens: number }>) : [];
 const site = Astro.site?.toString().replace(/\/$/, '') ?? '';
 const report = reportUrl({ name, statusLabel: label(server.status), probed: date(server.probed_at), page: `${site}/s/${name}` });
+const ask = askAbout(name);
 const badgeMd = `[![mcpcost](${site}/badge/${name}.svg)](${site}/s/${name})`;
 const badgeHtml = `<a href="${site}/s/${name}"><img src="${site}/badge/${name}.svg" alt="mcpcost" height="20"></a>`;
 const reachable = history.filter((h) => h.status === 'ok' || h.status === 'auth' || h.status === 'payment').length;
@@ -325,6 +327,8 @@ const jsonld = {
   )}
   {server.status !== 'ok' && server.status !== 'unprobed' && server.error && <pre>{server.error}</pre>}
 
+  <p class="muted small jump">For this server: <a href="#badge-h">a badge for the README</a> · <a href="#mail-h">a mail when it changes</a> · <a href="#ask-h">ask your assistant about it</a></p>
+
   <dl class="facts">
     {server.transport === 'stdio'
       ? runIt
@@ -462,6 +466,15 @@ const jsonld = {
         </form>
         <p class="muted small" style="margin:8px 0 0">Stops answering, comes back, tool set or cost changes. One confirmation mail first, a stop link in every mail.</p>
       </section>
+      <section class="panel wide" aria-labelledby="ask-h">
+        <h2 id="ask-h" class="panel-title">Ask your assistant about this server</h2>
+        <p class="muted small" style="margin:0">mcpcost is an MCP server too. With it connected, your assistant reads this page's data when you ask:</p>
+        <pre class="ask">{ask}</pre>
+        <div class="cells-row">
+          <a href={CLAUDE_LISTING} rel="noopener">Add to Claude</a>
+          <a href="/connect">Other clients</a>
+        </div>
+      </section>
   </div>
   <p class="muted small publisher">You publish this server and the result is wrong? <a href={report} rel="noopener nofollow">Report it</a>: the link opens an issue with the name of the server in it. <a href="/bot">What the probe sends, and what this page gives you</a>.</p>
 
@@ -489,6 +502,17 @@ const jsonld = {
   .cta > .panel {
     margin: 0;
     min-width: 0;
+  }
+  .cta > .panel.wide {
+    grid-column: 1 / -1;
+  }
+  .ask {
+    margin: 0.75rem 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .jump {
+    margin: 1.25rem 0 0;
   }
   @media (width <= 760px) {
     .cta {

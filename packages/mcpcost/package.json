@@ -4,11 +4,16 @@
   "description": "What do your MCP servers cost in context tokens? Measures every server in your config, exact counts for Claude, a budget for CI.",
   "keywords": [
     "mcp",
+    "mcp-server",
     "model-context-protocol",
+    "modelcontextprotocol",
+    "mcp-registry",
     "tokens",
+    "token-cost",
     "context-window",
     "cli",
     "agents",
+    "claude",
     "claude-code",
     "cursor",
     "cost"
