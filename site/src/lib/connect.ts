@@ -12,6 +12,9 @@ export const CLAUDE_CODE_ADD = `claude mcp add --transport http mcpcost ${MCP_UR
 /** The command, in a Claude Code session, that installs the plugin: three skills and the server. */
 export const PLUGIN_INSTALL = '/plugin install mcpcost --marketplace ondraulehla/mcpcost';
 
+/** The command that puts the three skills into an agent that reads SKILL.md (the skills CLI of skills.sh). It adds no server. */
+export const SKILLS_ADD = 'npx skills add ondraulehla/mcpcost';
+
 /**
  * The install link of VS Code: the handler vscode:mcp/install takes the server configuration as JSON, URL-encoded
  * (code.visualstudio.com/api/extension-guides/ai/mcp). The fields are those of an HTTP server in mcp.json.

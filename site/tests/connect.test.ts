@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MCP_URL, CLAUDE_CODE_ADD, VSCODE_INSTALL, askAbout } from '../src/lib/connect';
+import { MCP_URL, CLAUDE_CODE_ADD, SKILLS_ADD, VSCODE_INSTALL, askAbout } from '../src/lib/connect';
 
 describe('connect', () => {
   it('gives VS Code the server as URL-encoded JSON', () => {
@@ -10,6 +10,10 @@ describe('connect', () => {
 
   it('adds the server to Claude Code over HTTP', () => {
     expect(CLAUDE_CODE_ADD).toBe('claude mcp add --transport http mcpcost https://mcpcost.ulehla.dev/mcp');
+  });
+
+  it('names the repository for the skills CLI', () => {
+    expect(SKILLS_ADD).toBe('npx skills add ondraulehla/mcpcost');
   });
 
   it('names the server and the board in the question', () => {

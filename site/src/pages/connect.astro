@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { MCP_URL, CLAUDE_LISTING, CLAUDE_CODE_ADD, PLUGIN_INSTALL, VSCODE_INSTALL } from '../lib/connect';
+import { MCP_URL, CLAUDE_LISTING, CLAUDE_CODE_ADD, PLUGIN_INSTALL, SKILLS_ADD, VSCODE_INSTALL } from '../lib/connect';
 // Rendered by the Worker, not prerendered: see methodology.astro. The page reads no data; the cache keeps it a day.
 Astro.response.headers.set('cache-control', 'public, max-age=3600, s-maxage=86400');
 const url = MCP_URL;
@@ -46,6 +46,7 @@ const jsonld = {
       <dt>ChatGPT</dt><dd>In developer mode, add a custom connector (app) with the URL above and no authentication.</dd>
       <dt>VS Code</dt><dd><a href={VSCODE_INSTALL}>Add to VS Code</a>: the link opens VS Code and asks before it adds the server. By hand: run “MCP: Add Server”, choose HTTP and give the URL above.</dd>
       <dt>Cursor</dt><dd>Put this in <span class="mono">.cursor/mcp.json</span>: <code>{cursorConfig}</code></dd>
+      <dt>Skills</dt><dd><code>{SKILLS_ADD}</code> puts the three skills of the plugin into Cursor, Codex, Gemini CLI and other agents that read <span class="mono">SKILL.md</span>. Add the server with the URL above too: two of the skills call its tools.</dd>
       <dt>Other clients</dt><dd>Windsurf and other clients that take a remote server: add an entry with the URL above to the MCP config of the client.</dd>
       <dt>Local</dt><dd><code>npx -y mcpcost mcp</code> starts a stdio server with the four tools that read the board, and with two tools that measure a server or your own config on your machine. <a href="https://www.npmjs.com/package/mcpcost" rel="noopener">The package on npm</a>.</dd>
     </dl>

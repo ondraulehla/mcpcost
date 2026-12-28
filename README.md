@@ -71,6 +71,8 @@ In a Claude Code session:
 
 Or from the shell: `claude plugin marketplace add ondraulehla/mcpcost`, then `claude plugin install mcpcost@mcpcost`.
 
+For Cursor, Codex, Gemini CLI and other agents that read `SKILL.md`: `npx skills add ondraulehla/mcpcost` installs the three skills. Add the MCP server `https://mcpcost.ulehla.dev/mcp` to the agent too, because two of the skills call its tools.
+
 The plugin adds three skills and the board's MCP server. Claude uses a skill when the task fits it; you can also call it by name.
 
 - `/mcpcost:fix-server`: an MCP server does not connect, does not start or shows no tools. Claude reads what the board knows (the server fails for everybody, it needs sign-in, the package stops at start) and says what to change.
