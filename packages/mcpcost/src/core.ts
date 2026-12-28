@@ -13,7 +13,7 @@ import type { AuthKind, AuthMetadata, ProbeResult, ProbeStatus, RemoteTransport 
 import { isFailing } from './types.js';
 import { MODERN_VERSION, probeHandshake, probeModern, wantsModern } from './modern.js';
 
-export const VERSION = '0.3.6';
+export const VERSION = '0.3.7';
 /**
  * The address is the page for the publisher of a server: what the probe sends, where the page of the server is and how
  * to report a wrong result. Until 2026-12-08 it was the repository, and the publishers who read their logs wrote there.
