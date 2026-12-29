@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { grouped, num } from '../src/lib/format';
+import { grouped, num, websiteIsLinked } from '../src/lib/format';
 
 it('groups a number as toLocaleString("en-US") does, with the separator for the commas', () => {
   const values = [0, -0, 1, 9, 10, 999, 1000, 1001, 9999, 10_000, 123_456, 999_999, 1_000_000, 1_234_567, -1, -999, -1000, -1_234_567];
@@ -15,4 +15,9 @@ it('groups a number as toLocaleString("en-US") does, with the separator for the 
   }
   expect(num(1234567)).toBe('1 234 567');
   expect(num(null)).toBe('');
+});
+
+it('links the website of a live registry entry and not of a retired one', () => {
+  for (const status of ['active', 'listed', 'bundled', 'tracked', null, undefined]) expect(websiteIsLinked(status)).toBe(true);
+  for (const status of ['deprecated', 'deleted']) expect(websiteIsLinked(status)).toBe(false);
 });

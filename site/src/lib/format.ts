@@ -108,3 +108,11 @@ export function windowShare(tokensCount: number | null | undefined, window = 200
   const share = (tokensCount / window) * 100;
   return share < 0.1 ? '<0.1 %' : `${share.toFixed(1)} %`;
 }
+
+/**
+ * A registry entry with the status deprecated or deleted is retired by its publisher, so nobody watches its website
+ * address. A new owner can register the host later. The server page shows such an address as text with no link.
+ */
+export function websiteIsLinked(registryStatus: string | null | undefined): boolean {
+  return registryStatus !== 'deprecated' && registryStatus !== 'deleted';
+}
