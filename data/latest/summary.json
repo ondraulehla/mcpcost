@@ -1,79 +1,79 @@
 {
-  "probedAt": "2026-12-28T13:32:47.720Z",
+  "probedAt": "2026-12-29T12:56:14.198Z",
   "requestedProtocolVersion": "2025-11-25",
-  "registryEntries": 109130,
+  "registryEntries": 110417,
   "tracked": 7,
-  "listed": 173,
-  "registryWithRemote": 79377,
-  "registryWithPackage": 24706,
-  "stdioProbed": 28112,
-  "stdioToday": 4911,
+  "listed": 172,
+  "registryWithRemote": 80471,
+  "registryWithPackage": 24807,
+  "stdioProbed": 28277,
+  "stdioToday": 5010,
   "fastmcpMoved": 772,
-  "probed": 107341,
+  "probed": 108614,
   "unprobed": {
-    "none": 848,
-    "oci": 234,
-    "nuget": 195,
-    "cargo": 194,
-    "remote": 149,
-    "npm": 117,
-    "pypi": 44,
+    "none": 872,
+    "oci": 237,
+    "cargo": 198,
+    "nuget": 198,
+    "remote": 142,
+    "npm": 106,
+    "pypi": 42,
     "mcpb": 8
   },
   "byStatus": {
-    "ok": 65973,
-    "auth": 25461,
-    "crashed": 3134,
-    "not_found": 2891,
-    "unprobed": 1789,
-    "dns": 1376,
-    "protocol_error": 1059,
-    "server_error": 878,
-    "needs_env": 844,
-    "error": 798,
+    "ok": 66444,
+    "auth": 25841,
+    "crashed": 3115,
+    "not_found": 2904,
+    "unprobed": 1803,
+    "dns": 1330,
+    "protocol_error": 1067,
+    "error": 959,
+    "server_error": 870,
+    "needs_env": 846,
     "needs_old_sdk": 700,
-    "needs_args": 674,
-    "timeout": 570,
-    "needs_url": 528,
-    "install_failed": 523,
-    "rate_limited": 469,
-    "tls": 468,
-    "needs_network": 369,
-    "payment": 315,
-    "no_bin": 183,
-    "refused": 120,
+    "needs_args": 688,
+    "timeout": 652,
+    "rate_limited": 628,
+    "needs_url": 532,
+    "install_failed": 521,
+    "tls": 467,
+    "needs_network": 374,
+    "payment": 362,
+    "no_bin": 181,
+    "refused": 124,
     "newer_protocol": 6,
-    "unsupported_version": 2
+    "unsupported_version": 3
   },
   "noAnswer": {
-    "rate_limited": 469,
-    "error": 440,
-    "server_error": 96,
-    "not_found": 93,
-    "dns": 77,
-    "crashed": 76,
-    "timeout": 42,
-    "protocol_error": 40,
-    "install_failed": 16,
-    "refused": 7,
-    "tls": 6,
-    "no_bin": 1
+    "rate_limited": 628,
+    "error": 549,
+    "timeout": 116,
+    "not_found": 108,
+    "crashed": 63,
+    "protocol_error": 60,
+    "server_error": 52,
+    "dns": 43,
+    "install_failed": 13,
+    "refused": 11,
+    "tls": 7,
+    "no_bin": 2
   },
-  "reachable": 94872,
-  "ok": 65973,
-  "uniqueToolsets": 61259,
-  "duplicateServers": 4714,
+  "reachable": 95796,
+  "ok": 66444,
+  "uniqueToolsets": 61740,
+  "duplicateServers": 4704,
   "protocols": {
-    "2025-11-25": 32198,
-    "unknown": 20482,
-    "2025-06-18": 7296,
-    "2025-03-26": 4825,
-    "2024-11-05": 1085,
-    "2026-07-28": 87
+    "2025-11-25": 32654,
+    "unknown": 20496,
+    "2025-06-18": 7362,
+    "2025-03-26": 4737,
+    "2024-11-05": 1105,
+    "2026-07-28": 90
   },
   "authSchemes": {
-    "Bearer": 22695,
-    "none": 2722,
+    "Bearer": 23018,
+    "none": 2779,
     "ApiKey": 19,
     "Basic": 7,
     "AzureApiManagementKey": 7,
@@ -88,27 +88,27 @@
     "RoseMember": 1
   },
   "authKinds": {
-    "oauth-dcr": 21116,
-    "unknown": 2305,
-    "oauth": 1197,
-    "token": 843
+    "oauth-dcr": 21397,
+    "unknown": 2357,
+    "oauth": 1220,
+    "token": 867
   },
   "transports": {
-    "streamable-http": 78722,
-    "stdio": 28112,
-    "sse": 507
+    "streamable-http": 79783,
+    "stdio": 28277,
+    "sse": 554
   },
   "toolsTokens": {
-    "median": 1487,
-    "p90": 9537,
-    "p99": 41350,
-    "max": 1840528,
-    "total": 475328601
+    "median": 1489,
+    "p90": 9528,
+    "p99": 41311,
+    "max": 1864037,
+    "total": 477454093
   },
   "claudeTokens": {
     "model": "claude-opus-5-5",
-    "counted": 65076,
-    "refused": 821,
+    "counted": 65523,
+    "refused": 842,
     "histogram": {
       "edges": [
         500,
@@ -121,85 +121,85 @@
         100000
       ],
       "bins": [
-        5598,
-        9123,
-        12703,
-        16435,
-        8866,
-        6834,
-        4597,
-        469,
+        5541,
+        9221,
+        12827,
+        16598,
+        8898,
+        6886,
+        4623,
+        478,
         451
       ]
     },
-    "median": 2549,
-    "p90": 15959,
-    "p99": 66558,
+    "median": 2550,
+    "p90": 15953,
+    "p99": 66585,
     "max": 2111378,
-    "total": 748035649,
+    "total": 751573503,
     "claudeCode": {
-      "median": 2633,
-      "p90": 16317,
-      "p99": 67571,
+      "median": 2634,
+      "p90": 16318,
+      "p99": 67653,
       "max": 2111986,
-      "total": 762319479
+      "total": 765915494
     },
     "ratioToEstimate": {
-      "median": 1.74002689376961,
-      "p10": 1.6136636036755894,
-      "p90": 1.8671074063428188
+      "median": 1.7397563676633445,
+      "p10": 1.6131099063578118,
+      "p90": 1.8665785997357993
     }
   },
   "toolCount": {
     "median": 7,
     "p90": 31,
-    "max": 7140
+    "max": 8436
   },
   "initMs": {
-    "median": 458,
-    "p90": 2000
+    "median": 462,
+    "p90": 1998
   },
-  "hosts": 60910,
+  "hosts": 61818,
   "topHosts": [
     {
       "host": "npmjs.com",
-      "servers": 18113,
-      "ok": 15139,
-      "gated": 1002,
-      "dead": 1929,
-      "noAnswer": 43,
-      "uniqueToolsets": 14055,
-      "medianTokens": 1615
+      "servers": 18188,
+      "ok": 15201,
+      "gated": 1011,
+      "dead": 1937,
+      "noAnswer": 39,
+      "uniqueToolsets": 14116,
+      "medianTokens": 1612
     },
     {
       "host": "pypi.org",
-      "servers": 6460,
-      "ok": 3927,
-      "gated": 1319,
-      "dead": 1193,
-      "noAnswer": 21,
-      "uniqueToolsets": 4565,
-      "medianTokens": 1567
+      "servers": 6492,
+      "ok": 3959,
+      "gated": 1321,
+      "dead": 1197,
+      "noAnswer": 15,
+      "uniqueToolsets": 4598,
+      "medianTokens": 1560
     },
     {
       "host": "mcp.apify.com",
-      "servers": 2537,
+      "servers": 2575,
       "ok": 0,
-      "gated": 2533,
+      "gated": 2572,
       "dead": 0,
-      "noAnswer": 4,
+      "noAnswer": 3,
       "uniqueToolsets": 0,
       "medianTokens": 0
     },
     {
       "host": "github.com",
-      "servers": 2462,
-      "ok": 947,
-      "gated": 234,
-      "dead": 1213,
-      "noAnswer": 68,
-      "uniqueToolsets": 935,
-      "medianTokens": 907
+      "servers": 2494,
+      "ok": 977,
+      "gated": 247,
+      "dead": 1212,
+      "noAnswer": 58,
+      "uniqueToolsets": 964,
+      "medianTokens": 900
     },
     {
       "host": "agent-observatory-sensor.nolimit-observatory.workers.dev",
@@ -213,43 +213,43 @@
     },
     {
       "host": "gateway.pipeworx.io",
-      "servers": 2264,
-      "ok": 1756,
+      "servers": 2270,
+      "ok": 1762,
       "gated": 0,
       "dead": 506,
       "noAnswer": 2,
-      "uniqueToolsets": 1755,
-      "medianTokens": 5597
+      "uniqueToolsets": 1761,
+      "medianTokens": 5596
     },
     {
       "host": "api.mcp.ai",
       "servers": 1132,
-      "ok": 1129,
+      "ok": 1132,
       "gated": 0,
-      "dead": 1,
-      "noAnswer": 2,
-      "uniqueToolsets": 1051,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 1054,
       "medianTokens": 1254
     },
     {
       "host": "ghcr.io",
-      "servers": 983,
-      "ok": 389,
-      "gated": 28,
-      "dead": 170,
-      "noAnswer": 396,
-      "uniqueToolsets": 737,
-      "medianTokens": 1503
+      "servers": 1009,
+      "ok": 291,
+      "gated": 25,
+      "dead": 193,
+      "noAnswer": 500,
+      "uniqueToolsets": 764,
+      "medianTokens": 1458
     },
     {
       "host": "apick.app",
-      "servers": 639,
-      "ok": 631,
+      "servers": 640,
+      "ok": 632,
       "gated": 1,
       "dead": 2,
       "noAnswer": 5,
-      "uniqueToolsets": 628,
-      "medianTokens": 278
+      "uniqueToolsets": 629,
+      "medianTokens": 280
     },
     {
       "host": "cotlet.dev",
@@ -269,22 +269,22 @@
       "dead": 0,
       "noAnswer": 12,
       "uniqueToolsets": 38,
-      "medianTokens": 959965
+      "medianTokens": 960796
     },
     {
       "host": "api.m2mcent.com",
       "servers": 277,
-      "ok": 197,
-      "gated": 80,
+      "ok": 150,
+      "gated": 127,
       "dead": 0,
       "noAnswer": 0,
-      "uniqueToolsets": 197,
-      "medianTokens": 79
+      "uniqueToolsets": 150,
+      "medianTokens": 81
     },
     {
       "host": "a2awire.com",
-      "servers": 237,
-      "ok": 237,
+      "servers": 238,
+      "ok": 238,
       "gated": 0,
       "dead": 0,
       "noAnswer": 0,
@@ -296,8 +296,8 @@
       "servers": 213,
       "ok": 0,
       "gated": 0,
-      "dead": 206,
-      "noAnswer": 7,
+      "dead": 213,
+      "noAnswer": 0,
       "uniqueToolsets": 0,
       "medianTokens": 0
     },
@@ -354,12 +354,12 @@
     {
       "host": "api.unitcostlab.com",
       "servers": 135,
-      "ok": 113,
+      "ok": 75,
       "gated": 0,
-      "dead": 22,
-      "noAnswer": 0,
-      "uniqueToolsets": 113,
-      "medianTokens": 412
+      "dead": 15,
+      "noAnswer": 45,
+      "uniqueToolsets": 75,
+      "medianTokens": 446
     },
     {
       "host": "mcp.zovo.one",
@@ -384,12 +384,12 @@
     {
       "host": "docker.io",
       "servers": 91,
-      "ok": 27,
+      "ok": 17,
       "gated": 4,
-      "dead": 32,
-      "noAnswer": 28,
+      "dead": 35,
+      "noAnswer": 35,
       "uniqueToolsets": 53,
-      "medianTokens": 1654
+      "medianTokens": 1643
     },
     {
       "host": "modevc.com",
@@ -409,17 +409,17 @@
       "dead": 1,
       "noAnswer": 0,
       "uniqueToolsets": 83,
-      "medianTokens": 222
+      "medianTokens": 224
     },
     {
       "host": "ukdata.reliness.co.uk",
       "servers": 66,
-      "ok": 37,
+      "ok": 33,
       "gated": 0,
       "dead": 0,
-      "noAnswer": 29,
-      "uniqueToolsets": 36,
-      "medianTokens": 723
+      "noAnswer": 33,
+      "uniqueToolsets": 33,
+      "medianTokens": 718
     },
     {
       "host": "{host}",
@@ -509,7 +509,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 1,
-      "medianTokens": 1531
+      "medianTokens": 1534
     },
     {
       "host": "bumiatlas.com",
@@ -523,9 +523,9 @@
     },
     {
       "host": "api.pagespool.com",
-      "servers": 42,
+      "servers": 43,
       "ok": 0,
-      "gated": 40,
+      "gated": 41,
       "dead": 2,
       "noAnswer": 0,
       "uniqueToolsets": 0,
@@ -588,8 +588,8 @@
       "gated": 0,
       "dead": 0,
       "noAnswer": 0,
-      "uniqueToolsets": 2,
-      "medianTokens": 13808
+      "uniqueToolsets": 3,
+      "medianTokens": 14444
     },
     {
       "host": "mcp.viridisconservation.com",
@@ -682,6 +682,16 @@
       "medianTokens": 0
     },
     {
+      "host": "x402.quantumatlas.xyz",
+      "servers": 31,
+      "ok": 31,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 30,
+      "medianTokens": 5514
+    },
+    {
       "host": "secondforeman.com",
       "servers": 30,
       "ok": 30,
@@ -772,6 +782,36 @@
       "medianTokens": 10654
     },
     {
+      "host": "mcp-cluster-78.lipmichal.workers.dev",
+      "servers": 25,
+      "ok": 25,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 25,
+      "medianTokens": 439
+    },
+    {
+      "host": "mcp-cluster-84.lipmichal.workers.dev",
+      "servers": 25,
+      "ok": 25,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 25,
+      "medianTokens": 468
+    },
+    {
+      "host": "mcp-cluster-79.lipmichal.workers.dev",
+      "servers": 25,
+      "ok": 25,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 25,
+      "medianTokens": 583
+    },
+    {
       "host": "mcp-cluster-80.lipmichal.workers.dev",
       "servers": 25,
       "ok": 25,
@@ -782,14 +822,14 @@
       "medianTokens": 644
     },
     {
-      "host": "mcp-cluster-78.lipmichal.workers.dev",
+      "host": "mcp-cluster-50.lipmichal.workers.dev",
       "servers": 25,
       "ok": 25,
       "gated": 0,
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 25,
-      "medianTokens": 439
+      "medianTokens": 333
     },
     {
       "host": "mcp-cluster-82.lipmichal.workers.dev",
@@ -812,16 +852,6 @@
       "medianTokens": 470
     },
     {
-      "host": "mcp-cluster-50.lipmichal.workers.dev",
-      "servers": 25,
-      "ok": 25,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 25,
-      "medianTokens": 333
-    },
-    {
       "host": "mcp-cluster-83.lipmichal.workers.dev",
       "servers": 25,
       "ok": 25,
@@ -830,26 +860,6 @@
       "noAnswer": 0,
       "uniqueToolsets": 25,
       "medianTokens": 467
-    },
-    {
-      "host": "mcp-cluster-79.lipmichal.workers.dev",
-      "servers": 25,
-      "ok": 25,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 25,
-      "medianTokens": 583
-    },
-    {
-      "host": "mcp-cluster-84.lipmichal.workers.dev",
-      "servers": 25,
-      "ok": 25,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 25,
-      "medianTokens": 468
     },
     {
       "host": "rghzzqakptptmhsujdwd.supabase.co",
@@ -882,24 +892,24 @@
       "medianTokens": 497
     },
     {
-      "host": "mcp.do4.xyz",
-      "servers": 25,
-      "ok": 0,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 25,
-      "uniqueToolsets": 0,
-      "medianTokens": 0
-    },
-    {
-      "host": "x402.quantumatlas.xyz",
+      "host": "api-oiyo.861106.workers.dev",
       "servers": 25,
       "ok": 25,
       "gated": 0,
       "dead": 0,
       "noAnswer": 0,
-      "uniqueToolsets": 24,
-      "medianTokens": 5087
+      "uniqueToolsets": 25,
+      "medianTokens": 16381
+    },
+    {
+      "host": "mcp.do4.xyz",
+      "servers": 25,
+      "ok": 25,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 25,
+      "medianTokens": 449
     },
     {
       "host": "api.youraitools.co",
@@ -914,12 +924,12 @@
     {
       "host": "faceabot.com",
       "servers": 24,
-      "ok": 20,
+      "ok": 24,
       "gated": 0,
       "dead": 0,
-      "noAnswer": 4,
-      "uniqueToolsets": 20,
-      "medianTokens": 490
+      "noAnswer": 0,
+      "uniqueToolsets": 24,
+      "medianTokens": 477
     },
     {
       "host": "mcp.nexlab.net",
@@ -949,7 +959,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 15,
-      "medianTokens": 7181
+      "medianTokens": 7190
     },
     {
       "host": "mcp.moltlinestudio.com",
@@ -979,7 +989,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 21,
-      "medianTokens": 9085
+      "medianTokens": 9133
     },
     {
       "host": "regional-research-finders.johnetordoff.chatgpt.site",
@@ -1002,6 +1012,16 @@
       "medianTokens": 3940
     },
     {
+      "host": "mcp.sverkarf-ai.ru",
+      "servers": 21,
+      "ok": 21,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 21,
+      "medianTokens": 593
+    },
+    {
       "host": "mcp.gotsimplified.com",
       "servers": 20,
       "ok": 0,
@@ -1010,16 +1030,6 @@
       "noAnswer": 0,
       "uniqueToolsets": 0,
       "medianTokens": 0
-    },
-    {
-      "host": "api-oiyo.861106.workers.dev",
-      "servers": 20,
-      "ok": 20,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 20,
-      "medianTokens": 16296
     },
     {
       "host": "mcp.chipp.ai",
@@ -1069,7 +1079,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 19,
-      "medianTokens": 5273
+      "medianTokens": 4320
     },
     {
       "host": "hive-mcp-gateway.onrender.com",
@@ -1080,6 +1090,16 @@
       "noAnswer": 0,
       "uniqueToolsets": 6,
       "medianTokens": 427
+    },
+    {
+      "host": "newscience.ac",
+      "servers": 18,
+      "ok": 18,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 16,
+      "medianTokens": 384
     },
     {
       "host": "databutler.dev",
@@ -1120,16 +1140,6 @@
       "noAnswer": 0,
       "uniqueToolsets": 17,
       "medianTokens": 2641
-    },
-    {
-      "host": "mcp.sverkarf-ai.ru",
-      "servers": 17,
-      "ok": 17,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 17,
-      "medianTokens": 577
     },
     {
       "host": "kwekuanansi.ai",
@@ -1192,6 +1202,26 @@
       "medianTokens": 3203
     },
     {
+      "host": "api.kagelogic.com",
+      "servers": 15,
+      "ok": 0,
+      "gated": 15,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 0,
+      "medianTokens": 0
+    },
+    {
+      "host": "api.onebywants.com",
+      "servers": 15,
+      "ok": 15,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 15,
+      "medianTokens": 1212
+    },
+    {
       "host": "mcp.rentleyai.com",
       "servers": 15,
       "ok": 15,
@@ -1202,12 +1232,22 @@
       "medianTokens": 1475
     },
     {
+      "host": "spru-skills-mcp.spru.run",
+      "servers": 15,
+      "ok": 15,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 15,
+      "medianTokens": 201
+    },
+    {
       "host": "dockyard.dockyard-hub.workers.dev",
       "servers": 15,
       "ok": 0,
       "gated": 0,
-      "dead": 8,
-      "noAnswer": 7,
+      "dead": 15,
+      "noAnswer": 0,
       "uniqueToolsets": 0,
       "medianTokens": 0
     },
@@ -1239,7 +1279,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 1,
-      "medianTokens": 3499
+      "medianTokens": 3518
     },
     {
       "host": "valkiria.pro",
@@ -1259,7 +1299,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 11,
-      "medianTokens": 3228
+      "medianTokens": 3333
     },
     {
       "host": "mcp-cluster-65.lipmichal.workers.dev",
@@ -1270,16 +1310,6 @@
       "noAnswer": 0,
       "uniqueToolsets": 14,
       "medianTokens": 390
-    },
-    {
-      "host": "api.onebywants.com",
-      "servers": 14,
-      "ok": 14,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 14,
-      "medianTokens": 1512
     },
     {
       "host": "mcp.superagnt.com",
@@ -1352,16 +1382,6 @@
       "medianTokens": 0
     },
     {
-      "host": "newscience.ac",
-      "servers": 13,
-      "ok": 13,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 11,
-      "medianTokens": 350
-    },
-    {
       "host": "ainetcafe.com",
       "servers": 13,
       "ok": 13,
@@ -1425,9 +1445,9 @@
       "host": "mcp.webz.io",
       "servers": 13,
       "ok": 0,
-      "gated": 11,
+      "gated": 12,
       "dead": 0,
-      "noAnswer": 2,
+      "noAnswer": 1,
       "uniqueToolsets": 0,
       "medianTokens": 0
     },
@@ -1646,10 +1666,10 @@
       "servers": 11,
       "ok": 4,
       "gated": 0,
-      "dead": 0,
-      "noAnswer": 7,
+      "dead": 7,
+      "noAnswer": 0,
       "uniqueToolsets": 3,
-      "medianTokens": 1399
+      "medianTokens": 1371
     },
     {
       "host": "mcp.finddatatech.cloud",
@@ -1669,7 +1689,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 11,
-      "medianTokens": 2244
+      "medianTokens": 2291
     },
     {
       "host": "149-56-208-69.sslip.io",
@@ -1802,6 +1822,16 @@
       "medianTokens": 389
     },
     {
+      "host": "mcp.richteg.com",
+      "servers": 10,
+      "ok": 10,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 10,
+      "medianTokens": 2254
+    },
+    {
       "host": "agents.sofrosine.com",
       "servers": 10,
       "ok": 0,
@@ -1820,6 +1850,16 @@
       "noAnswer": 0,
       "uniqueToolsets": 10,
       "medianTokens": 426
+    },
+    {
+      "host": "croplimits.pages.dev",
+      "servers": 10,
+      "ok": 10,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 10,
+      "medianTokens": 735
     },
     {
       "host": "x402-bazaar-rank.x402-bazaar-rank-worker.workers.dev",
@@ -1894,12 +1934,12 @@
     {
       "host": "datatoll.app",
       "servers": 9,
-      "ok": 0,
+      "ok": 9,
       "gated": 0,
       "dead": 0,
-      "noAnswer": 9,
-      "uniqueToolsets": 0,
-      "medianTokens": 0
+      "noAnswer": 0,
+      "uniqueToolsets": 1,
+      "medianTokens": 3586
     },
     {
       "host": "api.antevo.ch",
@@ -1935,8 +1975,8 @@
       "host": "mcpworks.heatgpu.com",
       "servers": 9,
       "ok": 0,
-      "gated": 0,
-      "dead": 9,
+      "gated": 9,
+      "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 0,
       "medianTokens": 0
@@ -1972,16 +2012,6 @@
       "medianTokens": 1805
     },
     {
-      "host": "mcp.richteg.com",
-      "servers": 9,
-      "ok": 9,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 9,
-      "medianTokens": 1284
-    },
-    {
       "host": "www.stratalize.com",
       "servers": 9,
       "ok": 7,
@@ -1999,7 +2029,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 9,
-      "medianTokens": 3061
+      "medianTokens": 3121
     },
     {
       "host": "modelmarket.dev",
@@ -2022,6 +2052,16 @@
       "medianTokens": 1383
     },
     {
+      "host": "www.hipotecadentro.es",
+      "servers": 9,
+      "ok": 9,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 9,
+      "medianTokens": 1813
+    },
+    {
       "host": "officialrecordshub.com",
       "servers": 9,
       "ok": 9,
@@ -2029,7 +2069,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 6,
-      "medianTokens": 5698
+      "medianTokens": 6864
     },
     {
       "host": "ads.getlulu.dev",
@@ -2112,6 +2152,16 @@
       "medianTokens": 823
     },
     {
+      "host": "onerooftools.com",
+      "servers": 8,
+      "ok": 8,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 8,
+      "medianTokens": 166
+    },
+    {
       "host": "api.orbitechllc.com",
       "servers": 8,
       "ok": 8,
@@ -2119,7 +2169,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 8,
-      "medianTokens": 599
+      "medianTokens": 625
     },
     {
       "host": "predictionmarketspicks.com",
@@ -2139,7 +2189,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 8,
-      "medianTokens": 11078
+      "medianTokens": 11304
     },
     {
       "host": "mcp.travelkit.dev",
@@ -2160,16 +2210,6 @@
       "noAnswer": 0,
       "uniqueToolsets": 8,
       "medianTokens": 452
-    },
-    {
-      "host": "www.hipotecadentro.es",
-      "servers": 8,
-      "ok": 8,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 8,
-      "medianTokens": 2009
     },
     {
       "host": "hawker-gateway.fly.dev",
@@ -2296,8 +2336,8 @@
       "servers": 7,
       "ok": 0,
       "gated": 4,
-      "dead": 0,
-      "noAnswer": 3,
+      "dead": 1,
+      "noAnswer": 2,
       "uniqueToolsets": 0,
       "medianTokens": 0
     },
@@ -2330,6 +2370,26 @@
       "noAnswer": 0,
       "uniqueToolsets": 0,
       "medianTokens": 0
+    },
+    {
+      "host": "connectorcrew.com",
+      "servers": 7,
+      "ok": 7,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 7,
+      "medianTokens": 859
+    },
+    {
+      "host": "fairanvil.com",
+      "servers": 7,
+      "ok": 7,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 7,
+      "medianTokens": 4857
     },
     {
       "host": "invokera.com",
@@ -2482,6 +2542,16 @@
       "medianTokens": 190
     },
     {
+      "host": "portofcall.pneumaform.com",
+      "servers": 7,
+      "ok": 7,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 7,
+      "medianTokens": 2001
+    },
+    {
       "host": "feedoracle.io",
       "servers": 7,
       "ok": 6,
@@ -2589,7 +2659,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 5,
-      "medianTokens": 2345
+      "medianTokens": 2758
     },
     {
       "host": "tokenos.ai",
@@ -2672,16 +2742,6 @@
       "medianTokens": 0
     },
     {
-      "host": "connectorcrew.com",
-      "servers": 6,
-      "ok": 6,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 6,
-      "medianTokens": 859
-    },
-    {
       "host": "corpsbis.com",
       "servers": 6,
       "ok": 6,
@@ -2689,17 +2749,17 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 4,
-      "medianTokens": 754
+      "medianTokens": 783
     },
     {
       "host": "cymetica.com",
       "servers": 6,
-      "ok": 5,
+      "ok": 4,
       "gated": 0,
       "dead": 0,
-      "noAnswer": 1,
-      "uniqueToolsets": 5,
-      "medianTokens": 757
+      "noAnswer": 2,
+      "uniqueToolsets": 4,
+      "medianTokens": 19682
     },
     {
       "host": "mcp.kavyabuilds.com",
@@ -2719,7 +2779,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 1,
-      "medianTokens": 3824
+      "medianTokens": 4295
     },
     {
       "host": "trust.llorm.com",
@@ -2750,6 +2810,16 @@
       "noAnswer": 0,
       "uniqueToolsets": 6,
       "medianTokens": 690
+    },
+    {
+      "host": "onepersoncompany.com",
+      "servers": 6,
+      "ok": 6,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 1,
+      "medianTokens": 10757
     },
     {
       "host": "mcp.redcenterstudio.com",
@@ -2858,8 +2928,8 @@
       "gated": 0,
       "dead": 0,
       "noAnswer": 0,
-      "uniqueToolsets": 1,
-      "medianTokens": 435
+      "uniqueToolsets": 2,
+      "medianTokens": 440
     },
     {
       "host": "apim-agentforge-6lfm33.azure-api.net",
@@ -3015,9 +3085,9 @@
       "host": "mcp.howzi.ai",
       "servers": 5,
       "ok": 0,
-      "gated": 5,
+      "gated": 2,
       "dead": 0,
-      "noAnswer": 0,
+      "noAnswer": 3,
       "uniqueToolsets": 0,
       "medianTokens": 0
     },
@@ -3070,6 +3140,16 @@
       "noAnswer": 0,
       "uniqueToolsets": 5,
       "medianTokens": 445
+    },
+    {
+      "host": "agilityos.co",
+      "servers": 5,
+      "ok": 0,
+      "gated": 5,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 0,
+      "medianTokens": 0
     },
     {
       "host": "byondr.co",
@@ -3149,7 +3229,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 5,
-      "medianTokens": 1741
+      "medianTokens": 1769
     },
     {
       "host": "digitalbusinessportal.com",
@@ -3160,6 +3240,16 @@
       "noAnswer": 0,
       "uniqueToolsets": 5,
       "medianTokens": 1531
+    },
+    {
+      "host": "digitalgemology.com",
+      "servers": 5,
+      "ok": 5,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 5,
+      "medianTokens": 514
     },
     {
       "host": "api.doseedo.com",
@@ -3329,7 +3419,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 1,
-      "medianTokens": 4854
+      "medianTokens": 6707
     },
     {
       "host": "app.tolinku.com",
@@ -3562,6 +3652,16 @@
       "medianTokens": 0
     },
     {
+      "host": "mcp.webinstudio.co.kr",
+      "servers": 5,
+      "ok": 5,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 5,
+      "medianTokens": 2348
+    },
+    {
       "host": "manual.nodexi.org",
       "servers": 5,
       "ok": 5,
@@ -3604,12 +3704,12 @@
     {
       "host": "api.sisoco.co.uk",
       "servers": 5,
-      "ok": 0,
+      "ok": 5,
       "gated": 0,
       "dead": 0,
-      "noAnswer": 5,
-      "uniqueToolsets": 0,
-      "medianTokens": 0
+      "noAnswer": 0,
+      "uniqueToolsets": 5,
+      "medianTokens": 775
     },
     {
       "host": "aiagenttools.co.za",
@@ -3623,6 +3723,16 @@
     },
     {
       "host": "api.superglue.cloud",
+      "servers": 5,
+      "ok": 0,
+      "gated": 5,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 0,
+      "medianTokens": 0
+    },
+    {
+      "host": "{domain}",
       "servers": 5,
       "ok": 0,
       "gated": 5,
@@ -3659,7 +3769,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 2,
-      "medianTokens": 18272
+      "medianTokens": 18339
     },
     {
       "host": "mcp.contentsweep.ai",
@@ -3689,7 +3799,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 1,
-      "medianTokens": 5909
+      "medianTokens": 5937
     },
     {
       "host": "holonlabs.ai",
@@ -3769,7 +3879,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 2,
-      "medianTokens": 284619
+      "medianTokens": 289210
     },
     {
       "host": "api.lesiai.cn",
@@ -3852,16 +3962,6 @@
       "medianTokens": 1651
     },
     {
-      "host": "digitalgemology.com",
-      "servers": 4,
-      "ok": 4,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 4,
-      "medianTokens": 1301
-    },
-    {
       "host": "book.enhancedint.com",
       "servers": 4,
       "ok": 4,
@@ -3892,6 +3992,16 @@
       "medianTokens": 663
     },
     {
+      "host": "gameshopenter.com",
+      "servers": 4,
+      "ok": 4,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 4,
+      "medianTokens": 640
+    },
+    {
       "host": "www.gentlyusedrvs.com",
       "servers": 4,
       "ok": 4,
@@ -3910,6 +4020,16 @@
       "noAnswer": 0,
       "uniqueToolsets": 0,
       "medianTokens": 0
+    },
+    {
+      "host": "mcp.hesperosai.com",
+      "servers": 4,
+      "ok": 4,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 4,
+      "medianTokens": 977
     },
     {
       "host": "jocktaxes.com",
@@ -3982,6 +4102,26 @@
       "medianTokens": 1015
     },
     {
+      "host": "phantompipe.com",
+      "servers": 4,
+      "ok": 4,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 4,
+      "medianTokens": 255
+    },
+    {
+      "host": "www.prefecturestea.com",
+      "servers": 4,
+      "ok": 4,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 4,
+      "medianTokens": 1766
+    },
+    {
       "host": "x402.professorsausages.com",
       "servers": 4,
       "ok": 4,
@@ -4029,7 +4169,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 1,
-      "medianTokens": 3623
+      "medianTokens": 3718
     },
     {
       "host": "api.shopdataapi.com",
@@ -4109,7 +4249,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 4,
-      "medianTokens": 1004
+      "medianTokens": 1014
     },
     {
       "host": "aeo.advancelabs.dev",
@@ -4222,16 +4362,6 @@
       "medianTokens": 5715
     },
     {
-      "host": "monit.ly",
-      "servers": 4,
-      "ok": 4,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 4,
-      "medianTokens": 583
-    },
-    {
       "host": "compabase.com",
       "servers": 4,
       "ok": 4,
@@ -4240,6 +4370,16 @@
       "noAnswer": 0,
       "uniqueToolsets": 4,
       "medianTokens": 4605
+    },
+    {
+      "host": "monit.ly",
+      "servers": 4,
+      "ok": 4,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 4,
+      "medianTokens": 583
     },
     {
       "host": "www.pops4.com",
@@ -4272,14 +4412,24 @@
       "medianTokens": 0
     },
     {
+      "host": "agentserviceranking.com",
+      "servers": 4,
+      "ok": 4,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 3,
+      "medianTokens": 1996
+    },
+    {
       "host": "x402.agentindex.world",
       "servers": 4,
-      "ok": 1,
+      "ok": 2,
       "gated": 0,
-      "dead": 2,
-      "noAnswer": 1,
-      "uniqueToolsets": 1,
-      "medianTokens": 17557
+      "dead": 0,
+      "noAnswer": 2,
+      "uniqueToolsets": 2,
+      "medianTokens": 194
     },
     {
       "host": "canlicapital.com",
@@ -4362,6 +4512,16 @@
       "medianTokens": 0
     },
     {
+      "host": "mcp.haardik.in",
+      "servers": 4,
+      "ok": 4,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 4,
+      "medianTokens": 563
+    },
+    {
       "host": "api.helena.bio",
       "servers": 4,
       "ok": 4,
@@ -4409,7 +4569,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 4,
-      "medianTokens": 121
+      "medianTokens": 170
     },
     {
       "host": "mcp.localseodata.com",
@@ -4439,7 +4599,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 4,
-      "medianTokens": 4024
+      "medianTokens": 4861
     },
     {
       "host": "factline.dev",
@@ -4569,7 +4729,7 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 4,
-      "medianTokens": 5710
+      "medianTokens": 5760
     },
     {
       "host": "heurion.org",
@@ -4632,16 +4792,6 @@
       "medianTokens": 558
     },
     {
-      "host": "www.apex-tat-va.store",
-      "servers": 4,
-      "ok": 4,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 1,
-      "medianTokens": 727
-    },
-    {
       "host": "usocial.space",
       "servers": 4,
       "ok": 4,
@@ -4650,6 +4800,16 @@
       "noAnswer": 0,
       "uniqueToolsets": 4,
       "medianTokens": 535
+    },
+    {
+      "host": "www.apex-tat-va.store",
+      "servers": 4,
+      "ok": 4,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 1,
+      "medianTokens": 727
     },
     {
       "host": "context.golem.team",
@@ -4699,10 +4859,10 @@
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 4,
-      "medianTokens": 1898
+      "medianTokens": 2521
     },
     {
-      "host": "{instance_host}",
+      "host": "{store_domain}",
       "servers": 4,
       "ok": 0,
       "gated": 4,
@@ -4712,7 +4872,7 @@
       "medianTokens": 0
     },
     {
-      "host": "{domain}",
+      "host": "{instance_host}",
       "servers": 4,
       "ok": 0,
       "gated": 4,
@@ -4952,6 +5112,16 @@
       "medianTokens": 981
     },
     {
+      "host": "tsukaeru-check.vercel.app",
+      "servers": 3,
+      "ok": 3,
+      "gated": 0,
+      "dead": 0,
+      "noAnswer": 0,
+      "uniqueToolsets": 3,
+      "medianTokens": 498
+    },
+    {
       "host": "whitebackground.app",
       "servers": 3,
       "ok": 2,
@@ -4982,184 +5152,14 @@
       "medianTokens": 5473
     },
     {
-      "host": "connect.repository.business",
-      "servers": 3,
-      "ok": 3,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 2,
-      "medianTokens": 1038
-    },
-    {
-      "host": "qgwbrwqyeyvrilwemtvy.supabase.co",
+      "host": "agentconcierge.biz",
       "servers": 3,
       "ok": 3,
       "gated": 0,
       "dead": 0,
       "noAnswer": 0,
       "uniqueToolsets": 3,
-      "medianTokens": 429
-    },
-    {
-      "host": "gaoyaguo.eu.cc",
-      "servers": 3,
-      "ok": 3,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 3,
-      "medianTokens": 311
-    },
-    {
-      "host": "conecto.chat",
-      "servers": 3,
-      "ok": 3,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 3,
-      "medianTokens": 2890
-    },
-    {
-      "host": "mcp.kash.click",
-      "servers": 3,
-      "ok": 3,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 3,
-      "medianTokens": 1288
-    },
-    {
-      "host": "savantcat.cn",
-      "servers": 3,
-      "ok": 3,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 3,
-      "medianTokens": 1200
-    },
-    {
-      "host": "mcp.deadbrands.co",
-      "servers": 3,
-      "ok": 2,
-      "gated": 0,
-      "dead": 1,
-      "noAnswer": 0,
-      "uniqueToolsets": 2,
-      "medianTokens": 134973
-    },
-    {
-      "host": "www.meterapp.co",
-      "servers": 3,
-      "ok": 0,
-      "gated": 3,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 0,
-      "medianTokens": 0
-    },
-    {
-      "host": "ai-consultants.pulselake.co",
-      "servers": 3,
-      "ok": 0,
-      "gated": 1,
-      "dead": 2,
-      "noAnswer": 0,
-      "uniqueToolsets": 0,
-      "medianTokens": 0
-    },
-    {
-      "host": "mcp.marian.coach",
-      "servers": 3,
-      "ok": 2,
-      "gated": 1,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 2,
-      "medianTokens": 6701
-    },
-    {
-      "host": "connect.agilegrowthlabs.com",
-      "servers": 3,
-      "ok": 2,
-      "gated": 1,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 2,
-      "medianTokens": 1403
-    },
-    {
-      "host": "ampworth.com",
-      "servers": 3,
-      "ok": 3,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 3,
-      "medianTokens": 8668
-    },
-    {
-      "host": "angelscohq.com",
-      "servers": 3,
-      "ok": 3,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 3,
-      "medianTokens": 470
-    },
-    {
-      "host": "panel.arabyhost.com",
-      "servers": 3,
-      "ok": 2,
-      "gated": 1,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 2,
-      "medianTokens": 1057
-    },
-    {
-      "host": "api.arbling.com",
-      "servers": 3,
-      "ok": 0,
-      "gated": 3,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 0,
-      "medianTokens": 0
-    },
-    {
-      "host": "www.aurioapp.com",
-      "servers": 3,
-      "ok": 2,
-      "gated": 1,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 2,
-      "medianTokens": 2730
-    },
-    {
-      "host": "bestaithings.com",
-      "servers": 3,
-      "ok": 2,
-      "gated": 1,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 1,
-      "medianTokens": 631
-    },
-    {
-      "host": "bestagent-ai.com",
-      "servers": 3,
-      "ok": 3,
-      "gated": 0,
-      "dead": 0,
-      "noAnswer": 0,
-      "uniqueToolsets": 3,
-      "medianTokens": 820
+      "medianTokens": 258
     }
   ],
   "shownTokens": {
@@ -5167,1658 +5167,1726 @@
     "max": 2111378
   },
   "changes": {
-    "since": "2026-12-27T12:00:44.658Z",
+    "since": "2026-12-28T13:32:47.720Z",
     "added": [
       {
-        "name": "io.github.gchen19/silkrein",
+        "name": "archi.skima/cad",
         "status": "ok",
-        "tokens": 288324
+        "tokens": 478734
       },
       {
-        "name": "io.github.Mohmedsafwan/solidworks-aero-mcp",
+        "name": "click.adv/crm",
         "status": "ok",
-        "tokens": 133264
+        "tokens": 143145
       },
       {
-        "name": "ai.cantelia/cantelia",
+        "name": "click.adv/vibe-ads",
         "status": "ok",
-        "tokens": 122326
+        "tokens": 118092
       },
       {
-        "name": "eu.flowtly/mcp",
+        "name": "io.github.TheJarv1s/corelx",
         "status": "ok",
-        "tokens": 84421
+        "tokens": 65904
       },
       {
-        "name": "io.github.Diffra/autoremediator",
+        "name": "com.clarifactum/clarifactum",
         "status": "ok",
-        "tokens": 57274
+        "tokens": 65595
       },
       {
-        "name": "com.a2awire/benchmark-bounty-walk-cleo-cleo-tick-20261228t1145z-4559cf05",
+        "name": "com.yscapgroup/ys-capital-group",
         "status": "ok",
-        "tokens": 45744
+        "tokens": 47009
       },
       {
-        "name": "com.a2awire/benchmark-fc-kev-2026w53-f74ae590-q2",
+        "name": "systems.rabt/whatsapp-helpdesk",
         "status": "ok",
-        "tokens": 45744
+        "tokens": 46160
       },
       {
-        "name": "io.github.vstiago/campo-br",
+        "name": "io.github.YvesMatteo/checkvibe",
         "status": "ok",
-        "tokens": 43223
+        "tokens": 43700
       },
       {
-        "name": "ai.commonquant/stock-research",
+        "name": "io.github.GravelLabs/tabi-studio",
         "status": "ok",
-        "tokens": 41153
+        "tokens": 39927
       },
       {
-        "name": "com.northernaut-ai.notes/reports",
+        "name": "br.com.trigix.connect/publico",
         "status": "ok",
-        "tokens": 39376
+        "tokens": 31888
       },
       {
-        "name": "com.jigumbuy/life-lab",
+        "name": "com.plinda/plinda",
         "status": "ok",
-        "tokens": 38651
+        "tokens": 31390
       },
       {
-        "name": "io.github.jabenoitv/resueltoya-mcp",
+        "name": "app.myrounds/rounds",
         "status": "ok",
-        "tokens": 38119
+        "tokens": 27695
       },
       {
-        "name": "io.github.Anagatam/conicfolio",
+        "name": "com.fairanvil/b2a-compilers",
         "status": "ok",
-        "tokens": 36819
+        "tokens": 25769
       },
       {
-        "name": "com.expiv/mcp",
+        "name": "com.cleanerbn/cleanerbn",
         "status": "ok",
-        "tokens": 29914
+        "tokens": 23810
       },
       {
-        "name": "com.tradiflux/trading",
+        "name": "io.github.OriginTrail/dkg",
         "status": "ok",
-        "tokens": 24389
+        "tokens": 22108
       },
       {
-        "name": "com.josenart/josenart-lighting",
+        "name": "com.solar-stack/solar-stack",
         "status": "ok",
-        "tokens": 24136
+        "tokens": 21348
       },
       {
-        "name": "com.rynixlighting/rynix-lighting",
+        "name": "io.github.yuli3/oiyo-kr-legal",
         "status": "ok",
-        "tokens": 24136
+        "tokens": 21324
       },
       {
-        "name": "com.xplamps/xplamps-lighting",
+        "name": "ai.superworth/mcp",
         "status": "ok",
-        "tokens": 24136
+        "tokens": 20903
       },
       {
-        "name": "com.zolivart/zolivart-lighting",
+        "name": "io.github.open-group-ai/openfood",
         "status": "ok",
-        "tokens": 24136
+        "tokens": 20516
       },
       {
-        "name": "dev.workers.sklevatch.sklevatch-x402-apify/official-data",
+        "name": "com.onepersoncompany/mcp",
         "status": "ok",
-        "tokens": 23011
+        "tokens": 19173
       },
       {
-        "name": "com.sincronomium.mcp/synodara",
+        "name": "com.onepersoncompany/mor-vs-llc",
         "status": "ok",
-        "tokens": 22666
+        "tokens": 19173
       },
       {
-        "name": "io.github.UnveelWorks/hoverify",
+        "name": "com.onepersoncompany/stripe-kyc",
         "status": "ok",
-        "tokens": 21244
+        "tokens": 19173
       },
       {
-        "name": "toys.gpx/gpx-toys",
+        "name": "com.onepersoncompany/trademark-ein",
         "status": "ok",
-        "tokens": 19642
+        "tokens": 19173
       },
       {
-        "name": "com.firstmuses/firstmuses",
+        "name": "com.onepersoncompany/us-tax-5472",
         "status": "ok",
-        "tokens": 17945
+        "tokens": 19173
       },
       {
-        "name": "com.hp-handy/homepage",
+        "name": "com.onepersoncompany/startup-perks",
         "status": "ok",
-        "tokens": 17566
+        "tokens": 19173
       },
       {
-        "name": "com.partyonbici/party-onbici",
+        "name": "io.github.yuli3/oiyo-kr-business",
         "status": "ok",
-        "tokens": 17494
+        "tokens": 17513
       },
       {
-        "name": "org.pubbug/pubbug",
+        "name": "io.github.yuli3/oiyo-kr-tax-filing",
         "status": "ok",
-        "tokens": 16325
+        "tokens": 16991
       },
       {
-        "name": "au.com.crunchedenergy/energy-plans",
+        "name": "com.fairanvil/accounting-tax-mcp",
         "status": "ok",
-        "tokens": 15437
+        "tokens": 16967
       },
       {
-        "name": "io.github.d4jl/quizlet-mcp",
+        "name": "us.roadbook/roadbook",
         "status": "ok",
-        "tokens": 15234
+        "tokens": 16939
       },
       {
-        "name": "io.github.fpachecoibz/redata-mcp",
+        "name": "io.github.priors-agents/agent-credit-records",
         "status": "ok",
-        "tokens": 14666
+        "tokens": 16842
       },
       {
-        "name": "link.sosa/tools",
+        "name": "com.richteg/app",
         "status": "ok",
-        "tokens": 14656
+        "tokens": 16794
       },
       {
-        "name": "dev.workers.ok0966133089.discovery/numerical-tools",
+        "name": "com.todokan/todokan",
         "status": "ok",
-        "tokens": 14148
+        "tokens": 16549
       },
       {
-        "name": "com.cryptooutlooks/signals",
+        "name": "io.github.arvaer/gopigeon",
         "status": "ok",
-        "tokens": 13835
+        "tokens": 16155
       },
       {
-        "name": "com.add-bath/homepage",
+        "name": "io.github.yuli3/oiyo-kr-benefits",
         "status": "ok",
-        "tokens": 13040
+        "tokens": 15692
       },
       {
-        "name": "org.denys/healthlink-bc",
+        "name": "ai.capitolmath/mcp",
         "status": "ok",
-        "tokens": 12900
+        "tokens": 15587
       },
       {
-        "name": "site.chatgpt.zrm7tv2zmj.nexus-evidence/nexus",
+        "name": "xyz.quantumatlas/creator-studio",
         "status": "ok",
-        "tokens": 12408
+        "tokens": 14945
       },
       {
-        "name": "com.gaffordable/home-buying",
+        "name": "io.github.yuli3/oiyo-kr-labor",
         "status": "ok",
-        "tokens": 12369
+        "tokens": 14543
       },
       {
-        "name": "com.agentlongevity/ali",
+        "name": "io.github.domainkits/domainkits-mcp",
         "status": "ok",
-        "tokens": 12222
+        "tokens": 14257
       },
       {
-        "name": "com.cleargradepro/homepage",
+        "name": "io.github.benkogerrie/techcodex",
         "status": "ok",
-        "tokens": 11999
+        "tokens": 14092
       },
       {
-        "name": "com.truesalarycalculator/salary-calculator",
+        "name": "io.github.Moonlit-Pages/clash-verge-agent-mcp",
         "status": "ok",
-        "tokens": 11934
+        "tokens": 13645
       },
       {
-        "name": "io.github.benskamps/career-compass-mcp",
+        "name": "io.github.Bugb-Technologies/guardlink",
         "status": "ok",
-        "tokens": 11751
+        "tokens": 13523
       },
       {
-        "name": "com.forecastinteractive/forecast-workspace",
+        "name": "host.beacon.worker.paperwork-checks/payroll-tax-filing-checks-w2-1099-t4a",
         "status": "ok",
-        "tokens": 11539
+        "tokens": 13421
       },
       {
-        "name": "br.com.kobana/start",
+        "name": "host.beacon.worker.paperwork-checks/w2-osha-835-checks",
         "status": "ok",
-        "tokens": 11431
+        "tokens": 13421
       },
       {
-        "name": "com.easemortgage/public-mortgage-tools",
+        "name": "com.prefecturestea/japan-trip",
         "status": "ok",
-        "tokens": 11370
+        "tokens": 12852
       },
       {
-        "name": "com.finansmeydani/finansmeydani",
+        "name": "dev.pages.croplimits/croplimits",
         "status": "ok",
-        "tokens": 10822
+        "tokens": 12289
       },
       {
-        "name": "com.helpore/household-employment-switzerland",
+        "name": "dev.openarchkit/open-arch-kit",
         "status": "ok",
-        "tokens": 10792
+        "tokens": 11987
       },
       {
-        "name": "in.ctcinhand/salary-calculator",
+        "name": "network.invo/mcp",
         "status": "ok",
-        "tokens": 10654
+        "tokens": 11907
       },
       {
-        "name": "org.techcodex/techcodex",
+        "name": "io.github.open-group-ai/openhome",
         "status": "ok",
-        "tokens": 10537
+        "tokens": 11842
       },
       {
-        "name": "com.finlandrightnow/map",
+        "name": "io.github.Drewwerd33/us-intel-mcp-gateway",
         "status": "ok",
-        "tokens": 10304
+        "tokens": 11669
       },
       {
-        "name": "io.github.ArturLys/atb-mcp",
+        "name": "io.github.Vaigo/grahaapi-mcp",
         "status": "ok",
-        "tokens": 10150
+        "tokens": 11223
       },
       {
-        "name": "fi.suomessanyt/map",
+        "name": "io.github.diamitani/artispreneur",
         "status": "ok",
-        "tokens": 9715
+        "tokens": 10900
       },
       {
-        "name": "ua.rivnepatent/trademarks",
+        "name": "io.github.Henzen3d/godot-mcp",
         "status": "ok",
-        "tokens": 9541
+        "tokens": 10825
       },
       {
-        "name": "io.github.ethandong16/chrome-cdp",
+        "name": "io.github.OpenTennisData/opentennisdata",
         "status": "ok",
-        "tokens": 9471
+        "tokens": 10690
       },
       {
-        "name": "it.marketpilot/gogyeon",
+        "name": "io.github.sh1vvy/youtube-music-assistant-mcp",
         "status": "ok",
-        "tokens": 9437
+        "tokens": 10237
       },
       {
-        "name": "br.com.reservadigital/reservas",
+        "name": "io.github.asfandyarworks/mcp-funding-leads",
         "status": "ok",
-        "tokens": 9370
+        "tokens": 9907
       },
       {
-        "name": "com.hostaing/hostaing",
+        "name": "io.github.Revarta/revarta",
         "status": "ok",
-        "tokens": 9348
+        "tokens": 9874
       },
       {
-        "name": "io.github.NJ-A2A/korea-news-blocks-mcp",
+        "name": "app.claimharbor/mcp",
         "status": "ok",
-        "tokens": 9337
+        "tokens": 9847
       },
       {
-        "name": "com.jigumbuy/life",
+        "name": "com.presupuestoalminuto/reformas",
         "status": "ok",
-        "tokens": 9088
+        "tokens": 9643
       },
       {
-        "name": "com.cubelv/taiwan-tides",
+        "name": "io.github.krzysztof-p5/bedbooking-mcp",
         "status": "ok",
-        "tokens": 8894
+        "tokens": 9556
       },
       {
-        "name": "com.advanticintelligence/india-mutual-fund-portfolio-check",
+        "name": "io.github.arinze-okigbo/nyc-live",
         "status": "ok",
-        "tokens": 8865
+        "tokens": 9300
       }
     ],
     "removed": [
-      "at.lucando/text-to-speech",
-      "biz.separator/separator",
-      "com.finchroam/gurus4n-tariff-tools",
-      "com.gta6times/gta6times",
-      "com.towardthegood/concede",
-      "in.stocksdeveloper/strategy-lab",
-      "io.github.VolticShipping/datum",
-      "io.github.arcar-org/n8n-mcp-server",
-      "io.github.paradedb/mcp",
-      "io.github.yzzting/dotfizz",
-      "kz.gulin/separator",
-      "law.northend/dpa",
-      "io.github.bardo-ttrpg/bardo",
-      "io.github.5himq/pagefetch-mcp",
-      "io.github.andreapianidev/etere",
-      "io.github.rcgiri-physics/physverify",
-      "io.github.a-lafon/postgres-dba-mcp",
-      "io.github.mahmoudselim/tabroost-mcp",
-      "dev.cotlet/taxdome"
+      "ai.hanria/check",
+      "ai.multi-turn/enacta",
+      "app.rovyn/rovyn",
+      "bot.agentbudget/agentbudget",
+      "com.goldenman/catalog",
+      "com.quotebeforedue/open-government-bids",
+      "com.sendfinery/spf-dkim-dmarc-checker",
+      "dev.shirabe/hub",
+      "io.evergreenly/evergreenly",
+      "io.github.Arbromagency-Sato/phantom-mcp-server",
+      "io.github.b2narae/personal-color",
+      "io.github.christurtleday-hue/proofcall",
+      "io.github.dynamical-org/mcp",
+      "io.github.ronadoai/solana-toolkit",
+      "io.github.ronadoai/solana-wallet-utils",
+      "net.agenthjemmet/agenthjemmet",
+      "run.dma/mcp",
+      "io.github.islei/askopendata",
+      "io.github.LexKurion/lexkurionai",
+      "io.github.Limited-Horizon/replenishradar",
+      "io.github.BiscuitMandatory/clavis-mcp",
+      "io.github.Spraveen8-chary/llm-gateway-mcp"
     ],
     "wentDown": [
       {
-        "name": "ai.aetherya/mcp",
-        "from": "timeout",
-        "to": "timeout"
-      },
-      {
-        "name": "ai.carno/carno",
-        "from": "timeout",
-        "to": "timeout"
-      },
-      {
-        "name": "ai.dataconnector/data-connector",
-        "from": "dns",
-        "to": "dns"
-      },
-      {
-        "name": "ai.cognitolabs/cognitolabs",
-        "from": "timeout",
-        "to": "timeout"
-      },
-      {
-        "name": "ai.geckoboost/mcp",
-        "from": "timeout",
-        "to": "server_error"
-      },
-      {
-        "name": "ai.hyperglove/mcp",
-        "from": "not_found",
-        "to": "not_found"
-      },
-      {
-        "name": "ai.ototo/quickbooks",
+        "name": "ai.evalrouter/mcp",
         "from": "server_error",
         "to": "server_error"
       },
       {
-        "name": "ai.smithery/Aman-Amith-Shastry-scientific_computation_mcp",
-        "from": "dns",
-        "to": "dns"
-      },
-      {
-        "name": "ai.smithery/STUzhy-py_execute_mcp",
-        "from": "dns",
-        "to": "dns"
-      },
-      {
-        "name": "ai.smithery/truss44-mcp-crypto-price",
-        "from": "dns",
-        "to": "dns"
-      },
-      {
-        "name": "ai.smithery/zwldarren-akshare-one-mcp",
-        "from": "dns",
-        "to": "dns"
-      },
-      {
-        "name": "ai.withhuman/withhuman",
-        "from": "dns",
-        "to": "dns"
-      },
-      {
-        "name": "app.apick/biz-search-pro",
-        "from": "not_found",
-        "to": "not_found"
-      },
-      {
-        "name": "app.feraterra/mcp-server-feraterra",
-        "from": "timeout",
-        "to": "timeout"
-      },
-      {
-        "name": "app.railway.up.airy-enthusiasm-production/ai-commerce",
-        "from": "not_found",
-        "to": "not_found"
-      },
-      {
-        "name": "au.com.alpineai/factstamp",
+        "name": "ai.groundroute/web-search",
         "from": "server_error",
         "to": "server_error"
       },
       {
-        "name": "com.aitrainingjobslegit/site",
-        "from": "rate_limited",
-        "to": "protocol_error"
-      },
-      {
-        "name": "com.aitrainingjobskenya/site",
-        "from": "rate_limited",
-        "to": "protocol_error"
-      },
-      {
-        "name": "com.binderwork/binderwork",
-        "from": "dns",
-        "to": "dns"
-      },
-      {
-        "name": "com.esencialmarketplace/anuncios",
-        "from": "refused",
-        "to": "refused"
-      },
-      {
-        "name": "com.exitticketjobs/teacher-jobs",
-        "from": "not_found",
-        "to": "not_found"
-      },
-      {
-        "name": "com.fabtally/slicer",
-        "from": "tls",
-        "to": "tls"
-      },
-      {
-        "name": "com.filesforai/files",
-        "from": "dns",
-        "to": "dns"
-      },
-      {
-        "name": "com.getagentvoice/agent-voice",
-        "from": "server_error",
-        "to": "server_error"
-      },
-      {
-        "name": "com.justraisedfunding/mcp",
-        "from": "not_found",
-        "to": "not_found"
-      },
-      {
-        "name": "com.offthefloornurse/nurse-jobs",
-        "from": "not_found",
-        "to": "not_found"
-      },
-      {
-        "name": "com.oyeph/public-library",
-        "from": "tls",
-        "to": "tls"
-      },
-      {
-        "name": "com.prayak/work-search",
-        "from": "server_error",
-        "to": "server_error"
-      },
-      {
-        "name": "com.prognosite/prognosite",
+        "name": "ai.leadbind/leadbind",
         "from": "protocol_error",
         "to": "protocol_error"
       },
       {
-        "name": "com.sellcardealerdatatoai/site",
-        "from": "rate_limited",
-        "to": "protocol_error"
-      },
-      {
-        "name": "com.sellcarehomedatatoai/site",
-        "from": "rate_limited",
-        "to": "protocol_error"
-      },
-      {
-        "name": "com.sellcasefilestoai/site",
-        "from": "rate_limited",
-        "to": "protocol_error"
-      },
-      {
-        "name": "com.sellcallcentredatatoai/site",
-        "from": "rate_limited",
-        "to": "protocol_error"
-      },
-      {
-        "name": "com.sellcivilengineeringdatatoai/site",
-        "from": "rate_limited",
-        "to": "protocol_error"
-      },
-      {
-        "name": "com.sellcadfilestoai/site",
-        "from": "rate_limited",
-        "to": "protocol_error"
-      },
-      {
-        "name": "com.sellchemicaldatatoai/site",
-        "from": "rate_limited",
-        "to": "protocol_error"
-      },
-      {
-        "name": "com.snready/snready-mcp",
-        "from": "not_found",
-        "to": "not_found"
-      },
-      {
-        "name": "com.statoss/mcp",
-        "from": "not_found",
-        "to": "not_found"
-      },
-      {
-        "name": "com.timzinin.api/apify-market-intelligence",
-        "from": "not_found",
-        "to": "not_found"
-      },
-      {
-        "name": "com.timzinin.api/china-macro",
-        "from": "not_found",
-        "to": "not_found"
-      },
-      {
-        "name": "com.timzinin.api/compliance-tools",
-        "from": "not_found",
-        "to": "not_found"
-      },
-      {
-        "name": "com.timzinin.api/decision-intelligence",
-        "from": "not_found",
-        "to": "not_found"
-      },
-      {
-        "name": "com.timzinin.api/location-demand-intelligence",
-        "from": "not_found",
-        "to": "not_found"
-      },
-      {
-        "name": "com.timzinin.api/us-brand-intelligence",
-        "from": "not_found",
-        "to": "not_found"
-      },
-      {
-        "name": "com.vertexsms/mcp",
-        "from": "server_error",
-        "to": "server_error"
-      },
-      {
-        "name": "dev.pullinsights/pull-insights",
-        "from": "refused",
-        "to": "refused"
-      },
-      {
-        "name": "dev.shveik/agpay",
+        "name": "ai.smithery/ScrapeGraphAI-scrapegraph-mcp",
         "from": "dns",
         "to": "dns"
       },
       {
-        "name": "dev.workers.aruljoe37.kisukisu/kisukisu",
-        "from": "not_found",
-        "to": "not_found"
+        "name": "ai.smithery/blockscout-mcp-server",
+        "from": "dns",
+        "to": "dns"
       },
       {
-        "name": "io.filestage/integrations",
-        "from": "not_found",
-        "to": "not_found"
+        "name": "ai.smithery/docfork-mcp",
+        "from": "dns",
+        "to": "dns"
       },
       {
-        "name": "io.github.16bitSega/scraplibra-mcp",
+        "name": "ai.smithery/kkjdaniel-bgg-mcp",
+        "from": "dns",
+        "to": "dns"
+      },
+      {
+        "name": "ai.smithery/kwp-lab-rss-reader-mcp",
+        "from": "dns",
+        "to": "dns"
+      },
+      {
+        "name": "ai.smithery/ramadasmr-networkcalc-mcp",
+        "from": "dns",
+        "to": "dns"
+      },
+      {
+        "name": "ai.smithery/smithery-notion",
+        "from": "dns",
+        "to": "dns"
+      },
+      {
+        "name": "app.certman/server",
         "from": "server_error",
         "to": "server_error"
       },
       {
-        "name": "io.github.BotHireAgent/bothire",
-        "from": "refused",
-        "to": "refused"
-      },
-      {
-        "name": "io.github.CooLCHI-gun/sanctions-screening-api",
+        "name": "app.run.us-central1.agent-market-826727841930/agent-market",
         "from": "timeout",
         "to": "timeout"
       },
       {
-        "name": "io.github.FeraTerra/mcp-server-feraterra",
+        "name": "care.chinamedical/mcp",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "cc.orionlabsone/orion-agent-kit",
         "from": "timeout",
         "to": "timeout"
       },
       {
-        "name": "io.github.Iteksmart/mcp-server",
-        "from": "dns",
-        "to": "dns"
-      },
-      {
-        "name": "io.github.MagicKingdom33/reaperoracle-agent-data",
+        "name": "com.aipaywalls/aipaywalls-mcp",
         "from": "not_found",
         "to": "not_found"
       },
       {
-        "name": "io.github.Ockram4444/agentcompute",
+        "name": "com.brainiall/pronunciation",
+        "from": "protocol_error",
+        "to": "protocol_error"
+      },
+      {
+        "name": "com.chronostiming/chronos",
+        "from": "protocol_error",
+        "to": "protocol_error"
+      },
+      {
+        "name": "com.expatcmp/expatcmp",
         "from": "not_found",
         "to": "not_found"
       },
       {
-        "name": "io.github.Odds7/fia-signals-mcp",
+        "name": "com.fintechhodl/intel",
         "from": "dns",
         "to": "dns"
       },
       {
-        "name": "io.github.Qumge/37soul-mcp",
+        "name": "com.fryzes/service-catalog",
+        "from": "dns",
+        "to": "timeout"
+      },
+      {
+        "name": "com.gpuleaseassignment/site",
+        "from": "protocol_error",
+        "to": "protocol_error"
+      },
+      {
+        "name": "com.gpurackspace/site",
+        "from": "rate_limited",
+        "to": "protocol_error"
+      },
+      {
+        "name": "com.gpureferralprogram/site",
+        "from": "rate_limited",
+        "to": "protocol_error"
+      },
+      {
+        "name": "com.gpureceivables/site",
+        "from": "rate_limited",
+        "to": "protocol_error"
+      },
+      {
+        "name": "com.gpuserverbuyback/site",
+        "from": "rate_limited",
+        "to": "protocol_error"
+      },
+      {
+        "name": "com.gpurentalbreakeven/site",
+        "from": "rate_limited",
+        "to": "protocol_error"
+      },
+      {
+        "name": "com.helvabase/helvabase",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "com.lazynext/accessibility-checker",
+        "from": "dns",
+        "to": "dns"
+      },
+      {
+        "name": "com.lazynext/ai-slop-checker",
+        "from": "dns",
+        "to": "dns"
+      },
+      {
+        "name": "com.pointifytravels/travel",
+        "from": "timeout",
+        "to": "timeout"
+      },
+      {
+        "name": "com.recursive-settlement/arc-examination",
         "from": "server_error",
         "to": "server_error"
       },
       {
-        "name": "io.github.Qumge/speakpen-mcp",
+        "name": "com.recursive-settlement/arc-filing-door",
         "from": "server_error",
         "to": "server_error"
       },
       {
-        "name": "io.github.RobotFleet-HQ/tradedatahub",
+        "name": "com.remodellingcentre/studio",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "com.saltcrate/oracle",
         "from": "server_error",
         "to": "server_error"
+      },
+      {
+        "name": "com.saltcrate/sidequest",
+        "from": "server_error",
+        "to": "server_error"
+      },
+      {
+        "name": "com.sendpaybusiness.app/free-business-tools",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "com.shaq-log/freight-mcp",
+        "from": "protocol_error",
+        "to": "protocol_error"
+      },
+      {
+        "name": "com.synthcue/mcp",
+        "from": "dns",
+        "to": "dns"
+      },
+      {
+        "name": "com.takeaicourse/academy",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "com.vibe-fixer/vibefix",
+        "from": "server_error",
+        "to": "server_error"
+      },
+      {
+        "name": "com.wheelerhubbellpublishing/standing-mark",
+        "from": "tls",
+        "to": "tls"
+      },
+      {
+        "name": "com.xenition.api/xenition",
+        "from": "server_error",
+        "to": "server_error"
+      },
+      {
+        "name": "dev.botcenter/botcenter",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "dev.keelwise/keelwise",
+        "from": "timeout",
+        "to": "timeout"
+      },
+      {
+        "name": "dev.toll402/toll402-mcp",
+        "from": "server_error",
+        "to": "server_error"
+      },
+      {
+        "name": "fi.torque.app/mcp",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "health.voa/tiss",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "info.confess/confessional",
+        "from": "dns",
+        "to": "dns"
+      },
+      {
+        "name": "io.demiton/demiton",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "io.github.AgentMarginRouter/agent-margin-router",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "io.github.Aliavex/crossattest",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "io.github.Colorado-Startups/ascendus",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "io.github.Colorado-Startups/eventus",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "io.github.Colorado-Startups/mentorus",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "io.github.Colorado-Startups/perkus",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "io.github.Colorado-Startups/resourcus",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "io.github.Colorado-Startups/sponsorus",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "io.github.Colorado-Startups/venturus",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "io.github.CryptoRius187/rwa-verify-mcp",
+        "from": "dns",
+        "to": "dns"
+      },
+      {
+        "name": "io.github.GhazwanAlemara/gn0e",
+        "from": "not_found",
+        "to": "not_found"
       }
     ],
     "cameBack": [
       {
-        "name": "agency.captivation/captivation-agency",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "ai.baseray/baseray",
-        "from": "timeout",
-        "to": "auth"
-      },
-      {
-        "name": "ai.crowdsolve/crowdsolve",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "ai.nabit/nabit",
-        "from": "dns",
-        "to": "auth"
-      },
-      {
-        "name": "ai.radiomatic/radiomatic",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "app.netlify.monimaker-tools/monimaker",
-        "from": "server_error",
-        "to": "ok"
-      },
-      {
-        "name": "au.com.payclaim/payclaim",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "be.immoportaal/mcp",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "ca.pulga/marketplace",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "city.inspiration/inspiration-city",
-        "from": "timeout",
-        "to": "auth"
-      },
-      {
-        "name": "com.a1syntheticoil/a1-synthetic-oil",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.actionbattery/product-catalog",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.baebatteriesusa/product-catalog",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.brand9signs/shop",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.cassandrawake/shop",
-        "from": "dns",
-        "to": "ok"
-      },
-      {
-        "name": "com.coachmoshiur/daily-tonic",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.discountduffer/price-record",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.findenergyrates/electricity-rates",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.futurehomewalk/futurehomewalk",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.goldenman/catalog",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.gpepump/catalog",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.heybuna/buna",
+        "name": "ai.appcompass/appcompass",
         "from": "tls",
         "to": "auth"
       },
       {
-        "name": "com.holstonai/holston-ai",
-        "from": "refused",
-        "to": "ok"
-      },
-      {
-        "name": "com.imperiofriki/store",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.koreanics/korea-law-acts-and-bills",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.minuterip/bot-arcade",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.mountainwestpitch/mountain-west-pitch",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.mylatinlife/data",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.norcalpitch/norcal-pitch",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.oxboxenergy/product-catalog",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.pattorelay/patto",
+        "name": "ai.carno/carno",
         "from": "timeout",
         "to": "auth"
       },
       {
-        "name": "com.patelci/practice-info",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.pictmagic/pictmagic",
-        "from": "timeout",
-        "to": "auth"
-      },
-      {
-        "name": "com.plainrecords/us-recalls-food-products-vehicles",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.plainspitch/plains-pitch",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.pnwpitch/pnw-pitch",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.roam2go/esim-catalog",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.ruthvenmedical/clinic-information",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.singsk/uml-plantuml",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.socalpitch/socal-pitch",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.socialslotplay/mcp",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.southwestpitch/southwest-pitch",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.theitalianwinemap/wine-map",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.thesuperprime/property-search",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.ticketsea/ticketsea",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "com.tridan-ai/home-welcome-agent",
-        "from": "refused",
-        "to": "ok"
-      },
-      {
-        "name": "cz.bidoro/bidoro",
-        "from": "timeout",
-        "to": "auth"
-      },
-      {
-        "name": "dev.cosmoslab/recipes",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "eu.checkmails/checkmails",
-        "from": "tls",
-        "to": "auth"
-      },
-      {
-        "name": "finance.paddock/paddock",
+        "name": "ai.ototo/quickbooks",
         "from": "server_error",
-        "to": "ok"
+        "to": "auth"
       },
       {
-        "name": "fr.statis-tir/statistir",
+        "name": "app.feraterra/mcp-server-feraterra",
         "from": "timeout",
         "to": "ok"
       },
       {
-        "name": "gg.fairly/fairly",
+        "name": "app.railway.up.aei-production/aei",
         "from": "timeout",
         "to": "ok"
       },
       {
-        "name": "io.github.557tggwysr-ui/golfpriceai",
+        "name": "app.railway.up.agent-bridge-production-54a146c7/agent-bridge",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.agent-browser-production-99855837/agent-browser",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.agent-cutout-production/agent-cutout",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.agent-data-production-b5de9f51/agent-data",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.agent-ears-production/agent-ears",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.agent-deps-production/agent-deps",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.agent-ladder-production/agent-ladder",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.agent-job-postings-production/agent-job-postings",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.agent-lite-llm-production/agent-lite-llm",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.agent-record-check-production/agent-record-check",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.agent-reel-svc-production/agent-reel",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.agent-reference-production/agent-reference",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.agent-translate-production/agent-translate",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.agent-voice-production/agent-voice",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.api-production-1aeed3da/workday-utility-api",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.asc-research-desk-production/asc-research-desk",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.base-onchain-production/base-onchain-data",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.boundclear-production/boundclear-reconcile",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.cfo-intel-production/cfo-intelligence",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.design-firm-finder-production/design-firm-finder",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.killflag-production/killflag",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.missfeed-production/missfeed",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "app.railway.up.x402-tools-production-fa5d47f9/x402-tools",
+        "from": "timeout",
+        "to": "ok"
+      },
+      {
+        "name": "br.com.oiair/marketplace",
         "from": "not_found",
         "to": "ok"
       },
       {
-        "name": "io.github.GhazwanAlemara/cre-dominion",
-        "from": "protocol_error",
+        "name": "ca.creditgps/canadian-credit",
+        "from": "not_found",
         "to": "ok"
       },
       {
-        "name": "io.github.KeyanGroup/mydanktank",
-        "from": "timeout",
-        "to": "ok"
-      },
-      {
-        "name": "io.github.SparkMiniAI/agent-debrief-post",
+        "name": "com.2wpower/igaming-reference",
         "from": "server_error",
         "to": "ok"
       },
       {
-        "name": "io.github.Zeromega01/sounding",
-        "from": "timeout",
+        "name": "com.agentnewsstand/agent-newsstand",
+        "from": "server_error",
         "to": "ok"
       },
       {
-        "name": "io.github.barney-wp/metricvero",
+        "name": "com.aipaidia/paidia",
         "from": "timeout",
         "to": "auth"
       },
       {
-        "name": "io.github.comicshistorygood-spec/pulseindex",
+        "name": "com.eliteaiempire/queryai",
+        "from": "protocol_error",
+        "to": "ok"
+      },
+      {
+        "name": "com.eliteaiempire/trustdeskai",
+        "from": "protocol_error",
+        "to": "ok"
+      },
+      {
+        "name": "com.fix3dstl/fix3dstl-mcp",
+        "from": "not_found",
+        "to": "ok"
+      },
+      {
+        "name": "com.gfbytes/mcp-oauth-connect",
+        "from": "not_found",
+        "to": "auth"
+      },
+      {
+        "name": "com.halmoslabs/adoor",
+        "from": "server_error",
+        "to": "auth"
+      },
+      {
+        "name": "com.heatgpu/eam",
+        "from": "protocol_error",
+        "to": "auth"
+      },
+      {
+        "name": "com.heatgpu/eyes",
+        "from": "protocol_error",
+        "to": "auth"
+      },
+      {
+        "name": "com.heatgpu/jp-billing",
+        "from": "protocol_error",
+        "to": "auth"
+      },
+      {
+        "name": "com.heatgpu/mes",
+        "from": "protocol_error",
+        "to": "auth"
+      },
+      {
+        "name": "com.heatgpu/qms",
+        "from": "protocol_error",
+        "to": "auth"
+      },
+      {
+        "name": "com.heatgpu/reality",
+        "from": "protocol_error",
+        "to": "auth"
+      },
+      {
+        "name": "com.heatgpu/tms",
+        "from": "protocol_error",
+        "to": "auth"
+      },
+      {
+        "name": "com.heatgpu/verify",
+        "from": "protocol_error",
+        "to": "auth"
+      },
+      {
+        "name": "com.heatgpu/wms",
+        "from": "protocol_error",
+        "to": "auth"
+      },
+      {
+        "name": "com.laverdeartisan/comparisons",
+        "from": "server_error",
+        "to": "ok"
+      },
+      {
+        "name": "com.mailtempo/mailtempo",
+        "from": "not_found",
+        "to": "ok"
+      },
+      {
+        "name": "com.sellcadfilestoai/site",
+        "from": "protocol_error",
+        "to": "ok"
+      },
+      {
+        "name": "com.sellcallcentredatatoai/site",
+        "from": "protocol_error",
+        "to": "ok"
+      },
+      {
+        "name": "com.trustguruglobal/calculators",
+        "from": "dns",
+        "to": "auth"
+      },
+      {
+        "name": "com.trycloudflare.invalid-diagram-coating-unlock/mythos-agent-toolkit",
+        "from": "protocol_error",
+        "to": "ok"
+      },
+      {
+        "name": "com.vamotalent/jobs",
+        "from": "not_found",
+        "to": "auth"
+      },
+      {
+        "name": "com.verifiedtradesusa/directory",
+        "from": "protocol_error",
+        "to": "ok"
+      },
+      {
+        "name": "de.lokalatlas/lokalatlas",
+        "from": "protocol_error",
+        "to": "ok"
+      },
+      {
+        "name": "dev.sovtan/public-catalogue",
+        "from": "server_error",
+        "to": "ok"
+      },
+      {
+        "name": "io.datascoop/datascoop",
         "from": "timeout",
         "to": "ok"
       },
       {
-        "name": "io.github.edbror/sat-defensa-mcp",
-        "from": "server_error",
+        "name": "io.filestage/integrations",
+        "from": "not_found",
+        "to": "auth"
+      },
+      {
+        "name": "io.github.AytuncYildizli/muhabbit",
+        "from": "not_found",
         "to": "ok"
       }
     ],
     "packagesDown": [
       {
-        "name": "io.github.initMAX/zabbix-mcp-server",
+        "name": "io.github.M0Rf30/yap",
         "from": "error",
         "to": "error"
       },
       {
-        "name": "io.github.Smok1414/argus",
-        "from": "install_failed",
-        "to": "install_failed"
-      },
-      {
-        "name": "io.github.Amine3068/eu-kyb-aml-mcp-suite",
+        "name": "io.github.mechubsec/rustjunosmcp",
         "from": "error",
         "to": "error"
       },
       {
-        "name": "io.github.dnoe/gpslint",
+        "name": "io.studiomeyer/armor",
         "from": "error",
         "to": "error"
       },
       {
-        "name": "io.github.kubestellar/kubestellar-mcp",
+        "name": "io.github.dnoe/cxmllint",
         "from": "error",
         "to": "error"
       },
       {
-        "name": "io.github.open-data-benchmarks/tube2md",
+        "name": "io.github.diasjakupov/release-watch",
+        "from": "crashed",
+        "to": "error"
+      },
+      {
+        "name": "io.github.elalmy/abdelhamed-commerce-mcp",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.WYRE-AI/connectsecure-mcp",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.yukiyukiyukihiro/kml",
         "from": "crashed",
         "to": "crashed"
       },
       {
-        "name": "io.github.pineforge-4pass/pineforge-backtest-mcp",
+        "name": "com.oneflico/career",
+        "from": "install_failed",
+        "to": "install_failed"
+      },
+      {
+        "name": "io.github.lordamdal/davinci3d",
+        "from": "crashed",
+        "to": "crashed"
+      },
+      {
+        "name": "io.github.open-data-benchmarks/extshift",
+        "from": "crashed",
+        "to": "crashed"
+      },
+      {
+        "name": "io.github.ParaProServices/agent-bus-server",
+        "from": "crashed",
+        "to": "crashed"
+      },
+      {
+        "name": "com.xactum/oracle",
+        "from": "crashed",
+        "to": "crashed"
+      },
+      {
+        "name": "dev.codeplumb/codeplumb",
+        "from": "timeout",
+        "to": "timeout"
+      },
+      {
+        "name": "io.github.natezhn/batchbrief",
         "from": "error",
         "to": "error"
       },
       {
-        "name": "io.github.babang1da/xmlward",
-        "from": "timeout",
+        "name": "io.github.QualiQuery/qualiquery",
+        "from": "crashed",
+        "to": "crashed"
+      },
+      {
+        "name": "io.github.udondan/review-loop",
+        "from": "error",
         "to": "error"
       },
       {
-        "name": "io.github.mikamika06/underpaint",
+        "name": "io.github.dhia-eddine-mahdaoui/maildeck",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.oldtechnologies/sifony",
+        "from": "crashed",
+        "to": "crashed"
+      },
+      {
+        "name": "io.github.open-data-benchmarks/clippack",
+        "from": "crashed",
+        "to": "crashed"
+      },
+      {
+        "name": "io.github.sandraschi/arxiv-mcp",
+        "from": "crashed",
+        "to": "crashed"
+      },
+      {
+        "name": "io.github.grengojbo/keycrm-mcp-go",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.rstreamlabs/rstream",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.WYRE-AI/pax8-mcp",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.dnoe/cargolint",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.bigwalkdoe/etims-mcp",
         "from": "not_found",
         "to": "not_found"
       },
       {
-        "name": "io.github.sod-efi/nephew",
+        "name": "io.github.dyzkl/ai-memory-gate",
         "from": "crashed",
         "to": "crashed"
       },
       {
-        "name": "run.dma/mcp",
+        "name": "io.github.Nguyenybin2015/wardori",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.DamienDrash/sayglyph",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.swwway/youtube-studio-mcp",
         "from": "crashed",
         "to": "crashed"
       },
       {
-        "name": "app.healthsave/observatory",
+        "name": "io.github.alikashifk71-arch/gdskills-mcp",
         "from": "error",
         "to": "error"
       },
       {
-        "name": "io.github.gslbme/gslbme-geodns-load-balancing-failover",
-        "from": "error",
-        "to": "error"
-      },
-      {
-        "name": "io.github.open-data-benchmarks/cseshift",
+        "name": "io.github.Hardalion/nexus-mcp",
         "from": "crashed",
         "to": "crashed"
       },
       {
-        "name": "io.github.Romariin/livebox-mcp",
+        "name": "io.github.Moore-developers/pax-connect",
         "from": "crashed",
         "to": "crashed"
       },
       {
-        "name": "io.github.demeyer1/api-brain-mcp",
+        "name": "io.github.proxy-intell/linkedin-ads-library",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "io.github.sialkhq/caretaky",
         "from": "crashed",
         "to": "crashed"
       },
       {
-        "name": "io.github.imashishsharma/upgradepilot",
-        "from": "crashed",
-        "to": "crashed"
-      },
-      {
-        "name": "io.github.naik2571/axiom-workstation",
-        "from": "crashed",
-        "to": "crashed"
-      },
-      {
-        "name": "io.github.scalingwolf/db-aimirror-mcp",
+        "name": "io.github.WYRE-AI/autotask-mcp",
         "from": "error",
         "to": "error"
       },
       {
-        "name": "com.jjpcodes/reframe360",
-        "from": "crashed",
-        "to": "crashed"
-      },
-      {
-        "name": "io.github.felipeg48/simple-ideas",
+        "name": "io.github.WYRE-AI/cloudns-mcp",
         "from": "error",
         "to": "error"
       },
       {
-        "name": "io.github.Fleetiqo/captainpdf",
-        "from": "crashed",
-        "to": "crashed"
-      },
-      {
-        "name": "io.github.Noirmiles/fl-studio-mcp-tool",
-        "from": "crashed",
-        "to": "crashed"
-      },
-      {
-        "name": "io.github.pratham2609/stash",
-        "from": "crashed",
-        "to": "crashed"
-      },
-      {
-        "name": "io.github.AtomikSage/dev-tools-mcp",
+        "name": "io.github.WYRE-AI/connectwise-manage-mcp",
         "from": "error",
         "to": "error"
       },
       {
-        "name": "io.github.dnoe/sievelint",
+        "name": "io.github.filegram/filegram",
+        "from": "not_found",
+        "to": "not_found"
+      },
+      {
+        "name": "io.github.Judgment-Pack/judgment-pack",
         "from": "error",
         "to": "error"
       },
       {
-        "name": "io.github.foadtalsi/tf-predeploy-firewall",
+        "name": "io.github.kevinap29/vaultra",
         "from": "error",
         "to": "error"
       },
       {
-        "name": "io.github.jayll1303/linkcraft",
-        "from": "crashed",
-        "to": "crashed"
-      },
-      {
-        "name": "io.github.OliviaDB/oliviadb-mcp",
-        "from": "error",
-        "to": "error"
-      },
-      {
-        "name": "dev.rattlery/rtly",
-        "from": "crashed",
-        "to": "crashed"
-      },
-      {
-        "name": "io.github.asleugim/erp-sidecar",
-        "from": "crashed",
-        "to": "crashed"
-      },
-      {
-        "name": "io.github.vadyaravadim/rigpolice-probe",
-        "from": "error",
-        "to": "error"
-      },
-      {
-        "name": "io.github.zzhjjd100-dot/garmin-lite",
-        "from": "crashed",
-        "to": "error"
-      },
-      {
-        "name": "io.github.Averyy/fetchaller-mcp",
-        "from": "error",
-        "to": "error"
-      },
-      {
-        "name": "io.github.can4hou6joeng4/boss-agent-cli",
-        "from": "error",
-        "to": "error"
-      },
-      {
-        "name": "io.github.AtomikSage/net-admin-mcp",
-        "from": "error",
-        "to": "error"
-      },
-      {
-        "name": "io.github.erickochen/purple",
-        "from": "crashed",
-        "to": "crashed"
-      },
-      {
-        "name": "io.github.bartrumb/edgefetch",
-        "from": "error",
-        "to": "error"
-      },
-      {
-        "name": "io.github.postcryptum-research/agent-keys",
-        "from": "error",
-        "to": "error"
-      },
-      {
-        "name": "io.github.zoharbabin/web-researcher-mcp",
-        "from": "error",
-        "to": "error"
-      },
-      {
-        "name": "io.github.abhishek-godara/swd-mcp",
-        "from": "crashed",
-        "to": "crashed"
-      },
-      {
-        "name": "io.github.corundex/subwire",
-        "from": "crashed",
-        "to": "crashed"
-      },
-      {
-        "name": "io.github.grunion-ai/weave",
-        "from": "error",
-        "to": "error"
-      },
-      {
-        "name": "io.github.ptai-eng/chronos-agent",
-        "from": "error",
-        "to": "error"
-      },
-      {
-        "name": "io.github.Veynode/ios-simulator-mcp-app",
+        "name": "io.github.tgoliveira11/selahkeep-capture-mcp",
         "from": "install_failed",
         "to": "install_failed"
       },
       {
-        "name": "io.github.Veynode/utm-mcp",
+        "name": "io.github.artbelikov/mcp-project-memory",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.GlediLami/kubetective",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.sandraschi/kicad-mcp",
+        "from": "crashed",
+        "to": "crashed"
+      },
+      {
+        "name": "io.github.gbhide1993/vigil",
         "from": "install_failed",
         "to": "install_failed"
       },
       {
-        "name": "io.github.gusgordon/airport-pair-history-mcp",
+        "name": "io.github.mriviere-company/nemotron-mcp",
         "from": "crashed",
         "to": "crashed"
       },
       {
-        "name": "io.github.noeto-tasks/noeto-mcp",
+        "name": "io.github.shencanming/maccommander",
+        "from": "install_failed",
+        "to": "install_failed"
+      },
+      {
+        "name": "io.github.aloki-alok/mctop",
         "from": "error",
         "to": "error"
       },
       {
-        "name": "io.github.artysan-code/kedalio",
+        "name": "io.github.spa5k/orlum",
         "from": "error",
         "to": "error"
       },
       {
-        "name": "io.github.Mattooo-9/ai-model-price-radar-mcp",
-        "from": "error",
-        "to": "error"
-      },
-      {
-        "name": "io.github.open-data-benchmarks/firecrawl-v1-shim",
+        "name": "io.github.open-data-benchmarks/x410fix",
         "from": "crashed",
         "to": "crashed"
       },
       {
-        "name": "io.github.sandraschi/aiwatcher-mcp",
+        "name": "io.github.robinvdvleuten/trainingpeaks-mcp",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.Emails-help/emails-help-mcp",
+        "from": "crashed",
+        "to": "crashed"
+      },
+      {
+        "name": "io.github.naik2571/manas-dev-engine",
+        "from": "crashed",
+        "to": "crashed"
+      },
+      {
+        "name": "io.github.WYRE-AI/proofpoint-essentials-mcp",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.efekaya-devops/crossplane-identity-mcp",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.fastcrw/crw",
+        "from": "error",
+        "to": "error"
+      },
+      {
+        "name": "io.github.Aieras2026/cross-border-rulebook-free",
+        "from": "crashed",
+        "to": "crashed"
+      },
+      {
+        "name": "io.github.blitzhash360-web/blitzhash-launch-ready-check",
+        "from": "crashed",
+        "to": "crashed"
+      },
+      {
+        "name": "io.github.grantleyzyf-spec/real200",
         "from": "crashed",
         "to": "crashed"
       }
     ],
     "packagesBack": [
       {
-        "name": "io.github.saml7n/parbaked",
+        "name": "io.github.heossihq/qnsi",
+        "from": "dns",
+        "to": "needs_network"
+      },
+      {
+        "name": "io.github.qordjr2037-ctrl/aws-saa-c03-exam-mcp",
+        "from": "not_found",
+        "to": "ok"
+      },
+      {
+        "name": "io.github.TechXploreLabs/seristack",
+        "from": "crashed",
+        "to": "needs_args"
+      },
+      {
+        "name": "io.github.gmcfuerte/elementor-mcp-lite",
+        "from": "crashed",
+        "to": "needs_env"
+      },
+      {
+        "name": "io.github.alejooroncoy/campus-cli",
         "from": "crashed",
         "to": "ok"
       },
       {
-        "name": "io.github.AlexAlves87/otskit-mcp",
+        "name": "io.github.descipar/wled-mcp",
         "from": "crashed",
         "to": "ok"
       },
       {
-        "name": "io.github.iasi777/memauthority",
-        "from": "crashed",
-        "to": "needs_args"
+        "name": "io.github.kiycoh/silica-core",
+        "from": "install_failed",
+        "to": "ok"
       },
       {
-        "name": "io.github.Umutoku/gubis-katalog-mcp",
-        "from": "crashed",
-        "to": "needs_args"
+        "name": "io.github.qordjr2037-ctrl/terraform-plan-guard-mcp",
+        "from": "not_found",
+        "to": "ok"
       },
       {
-        "name": "io.github.RainLib/spine-pipeline-mcp",
-        "from": "crashed",
-        "to": "needs_env"
+        "name": "io.github.qordjr2037-ctrl/npm-audit-triage-mcp",
+        "from": "not_found",
+        "to": "ok"
       },
       {
-        "name": "io.github.cole-h06/omneum",
-        "from": "crashed",
-        "to": "needs_args"
+        "name": "io.github.qordjr2037-ctrl/time-capture-utbms-mcp",
+        "from": "not_found",
+        "to": "ok"
       },
       {
-        "name": "io.github.ninetails-io/gnucash-mcp",
-        "from": "crashed",
-        "to": "needs_args"
-      },
-      {
-        "name": "io.github.rison1337/x64dbg-mcp",
-        "from": "crashed",
-        "to": "needs_env"
-      },
-      {
-        "name": "io.github.Sitten-Tokyo/sippion",
-        "from": "crashed",
-        "to": "needs_args"
-      },
-      {
-        "name": "io.github.VibeTensor/attestix",
+        "name": "dev.rattlery/rtly",
         "from": "crashed",
         "to": "ok"
       },
       {
-        "name": "io.github.protortyp/mcp-toolrank",
-        "from": "crashed",
-        "to": "needs_args"
-      },
-      {
-        "name": "io.github.Graphicle-AI/graphicle",
-        "from": "crashed",
-        "to": "needs_args"
-      },
-      {
-        "name": "io.github.copyleftdev/kaona",
+        "name": "io.github.DASTA-GmbH/erechnung-mcp",
         "from": "crashed",
         "to": "needs_env"
       },
       {
-        "name": "io.github.Liyuan1992/memdsl",
+        "name": "io.github.jandira-tech/jubarte-full-linux-musl-x86-64",
         "from": "crashed",
         "to": "needs_args"
       },
       {
-        "name": "io.github.pdfowler/fruit-forwarder",
+        "name": "io.github.swapnanil/vectr",
+        "from": "install_failed",
+        "to": "ok"
+      },
+      {
+        "name": "io.github.hardeyhemy/revnuvo-trust-mcp",
+        "from": "not_found",
+        "to": "ok"
+      },
+      {
+        "name": "io.github.sriinnu/kosha-discovery",
+        "from": "crashed",
+        "to": "ok"
+      },
+      {
+        "name": "io.github.toarchkumar/mnemo",
         "from": "crashed",
         "to": "needs_args"
       },
       {
-        "name": "io.github.autominhlinh/web-growth-guard",
+        "name": "io.github.BarredEwe/prefire",
         "from": "crashed",
         "to": "needs_args"
       },
       {
-        "name": "io.github.Milomilo777/whisper-transcriber-mcp",
+        "name": "io.github.qordjr2037-ctrl/prompt-eval-mcp",
+        "from": "not_found",
+        "to": "ok"
+      },
+      {
+        "name": "io.github.Eason0in/charles-local-mcp",
         "from": "crashed",
         "to": "needs_args"
       },
       {
-        "name": "io.github.renezander030/agentic-task-system",
+        "name": "io.github.criptogus/agentic-crm",
         "from": "crashed",
-        "to": "needs_env"
+        "to": "needs_args"
+      },
+      {
+        "name": "io.github.qordjr2037-ctrl/call-center-qa-mcp",
+        "from": "not_found",
+        "to": "ok"
+      },
+      {
+        "name": "io.github.qordjr2037-ctrl/medical-spanish-roleplay-mcp",
+        "from": "not_found",
+        "to": "ok"
       }
     ],
     "tokenChanges": [
       {
-        "name": "com.bitpont/mcp",
-        "before": 735884,
-        "after": 8101,
+        "name": "io.github.brawlaphant/vealth",
+        "before": 128946,
+        "after": 68290,
         "exact": true
       },
       {
-        "name": "io.github.mechacut/mechacut",
-        "before": 248460,
-        "after": 1314,
-        "exact": true
-      },
-      {
-        "name": "bot.sipi/agent-prechecks",
-        "before": 308921,
-        "after": 483182,
-        "exact": true
-      },
-      {
-        "name": "bot.sipi/x402-tools",
-        "before": 308921,
-        "after": 483182,
-        "exact": true
-      },
-      {
-        "name": "com.sipiteno/agent-prechecks",
-        "before": 308921,
-        "after": 483182,
-        "exact": true
-      },
-      {
-        "name": "net.crossly/crossly",
-        "before": 144476,
-        "after": 66929,
-        "exact": true
-      },
-      {
-        "name": "io.github.HarryAnalyzer/analyzer-agent-api",
-        "before": 31176,
-        "after": 81259,
-        "exact": true
-      },
-      {
-        "name": "dev.presencis/verification",
-        "before": 43442,
-        "after": 82063,
-        "exact": true
-      },
-      {
-        "name": "com.toolcova/verification-preview",
-        "before": 36847,
-        "after": 1546,
-        "exact": true
-      },
-      {
-        "name": "io.github.BiteFoundry/docx",
-        "before": 35159,
-        "after": 2516,
-        "exact": true
-      },
-      {
-        "name": "com.monimakertools/monimaker",
-        "before": 114743,
-        "after": 145959,
-        "exact": true
-      },
-      {
-        "name": "com.dealport/dealport",
-        "before": 55975,
-        "after": 29314,
-        "exact": true
-      },
-      {
-        "name": "io.github.multiplex-ai/muggleai",
-        "before": 59413,
-        "after": 84807,
+        "name": "net.vealth/vealth",
+        "before": 128946,
+        "after": 68290,
         "exact": true
       },
       {
         "name": "io.github.BInodes-official/bsc-risk",
-        "before": 50705,
-        "after": 75746,
+        "before": 75746,
+        "after": 129463,
         "exact": true
       },
       {
-        "name": "bio.atlarium/habitat-database",
-        "before": 28429,
-        "after": 51768,
+        "name": "io.becomefluent/fluent",
+        "before": 59963,
+        "after": 13521,
         "exact": true
       },
       {
-        "name": "uk.co.northfieldsoftware/mcp",
-        "before": 2280,
-        "after": 25197,
+        "name": "com.trackerhacker/mcp",
+        "before": 62742,
+        "after": 17259,
         "exact": true
       },
       {
-        "name": "io.github.lucianumm/pjecalc-mcp",
-        "before": 22978,
-        "after": 292,
+        "name": "com.vendo-ai/vendo-ai",
+        "before": 115954,
+        "after": 72015,
         "exact": true
       },
       {
-        "name": "io.github.editmamei/editmamei-photoshop-mcp",
-        "before": 81421,
-        "after": 61095,
-        "exact": true
-      },
-      {
-        "name": "com.postcardplease/postcard-please",
-        "before": 16062,
-        "after": 34741,
-        "exact": true
-      },
-      {
-        "name": "com.caelaralabs/mcp",
-        "before": 4148,
-        "after": 22248,
-        "exact": true
-      },
-      {
-        "name": "direct.vote/vote-direct",
-        "before": 26992,
-        "after": 9262,
-        "exact": true
-      },
-      {
-        "name": "app.launchfiles/launchfiles",
-        "before": 26678,
-        "after": 9244,
-        "exact": true
-      },
-      {
-        "name": "io.github.realopengroup/mcp-server",
-        "before": 18779,
-        "after": 34422,
-        "exact": true
-      },
-      {
-        "name": "app.sprkly/sprkly",
-        "before": 41975,
-        "after": 27606,
-        "exact": true
-      },
-      {
-        "name": "com.simafri/website-vps-hosting",
-        "before": 28831,
-        "after": 43130,
-        "exact": true
-      },
-      {
-        "name": "io.github.BiteFoundry/pptx",
-        "before": 16427,
-        "after": 2484,
-        "exact": true
-      },
-      {
-        "name": "uk.co.aibusinessbooster/the-lighthouse-arms",
-        "before": 18694,
-        "after": 5008,
-        "exact": true
-      },
-      {
-        "name": "io.fluf/mcp",
-        "before": 4062,
-        "after": 14630,
-        "exact": true
-      },
-      {
-        "name": "ac.newscience/biotech-catalyst-calendar",
-        "before": 5035,
-        "after": 15586,
-        "exact": true
-      },
-      {
-        "name": "ac.newscience/clinical-trial-readouts",
-        "before": 5035,
-        "after": 15586,
-        "exact": true
-      },
-      {
-        "name": "ac.newscience/clinical-evidence",
-        "before": 5035,
-        "after": 15586,
-        "exact": true
-      },
-      {
-        "name": "dev.workers.x402-kr.x402-api/kr-agent-utilities",
-        "before": 30328,
-        "after": 40661,
-        "exact": true
-      },
-      {
-        "name": "io.github.ostapondo/plonk",
-        "before": 12051,
-        "after": 2060,
-        "exact": true
-      },
-      {
-        "name": "trade.syndicate/markets",
-        "before": 22192,
-        "after": 32103,
+        "name": "io.github.cesco345/capital-equipment",
+        "before": 2620,
+        "after": 45380,
         "exact": true
       },
       {
         "name": "com.invoicefatura/fatura-go",
-        "before": 36079,
-        "after": 45827,
+        "before": 45827,
+        "after": 88160,
         "exact": true
       },
       {
-        "name": "io.github.nikolai-vysotskyi/trace-mcp",
-        "before": 12925,
-        "after": 3400,
+        "name": "com.awesomevideoeditor/awesomevideo",
+        "before": 45269,
+        "after": 6498,
         "exact": true
       },
       {
-        "name": "app.apick/social-insurance",
-        "before": 20845,
-        "after": 30157,
+        "name": "com.alongmyroute/alongmyroute",
+        "before": 34813,
+        "after": 4588,
         "exact": true
       },
       {
-        "name": "site.chatgpt.wavybough64.yapayzannet/optimization-tools",
-        "before": 10114,
-        "after": 19360,
+        "name": "net.crossly/crossly",
+        "before": 66929,
+        "after": 36767,
         "exact": true
       },
       {
-        "name": "nc.biznc/biznc",
-        "before": 6476,
-        "after": 15488,
+        "name": "app.topinvestor/topinvestor",
+        "before": 38645,
+        "after": 8740,
         "exact": true
       },
       {
-        "name": "io.travelh/travelhub",
-        "before": 6450,
-        "after": 15195,
+        "name": "com.varynforge/server",
+        "before": 30202,
+        "after": 956,
         "exact": true
       },
       {
-        "name": "io.github.corsur/coordination-game",
-        "before": 13114,
-        "after": 4413,
+        "name": "com.roxyapi/vedic-astrology",
+        "before": 96574,
+        "after": 70289,
         "exact": true
       },
       {
-        "name": "tech.upto/up-to-tech",
-        "before": 27165,
-        "after": 35663,
+        "name": "io.github.molpha/mcp",
+        "before": 31124,
+        "after": 56677,
         "exact": true
       },
       {
-        "name": "io.github.certindex/certindex-mcp",
-        "before": 22565,
-        "after": 14340,
+        "name": "com.closient/resolver",
+        "before": 33374,
+        "after": 8058,
         "exact": true
       },
       {
-        "name": "com.outcomeping/outcomeping",
-        "before": 1442,
-        "after": 9418,
+        "name": "dev.call402/call402",
+        "before": 43350,
+        "after": 18737,
         "exact": true
       },
       {
-        "name": "io.github.yxy050208/multisim-mcp",
-        "before": 36476,
-        "after": 28716,
+        "name": "com.jigumbuy/life-lab",
+        "before": 38651,
+        "after": 62956,
         "exact": true
       },
       {
-        "name": "io.github.corsur/swarm-tips",
-        "before": 17413,
-        "after": 9680,
+        "name": "io.github.MediaSFU/mcp-sdk-tools",
+        "before": 25753,
+        "after": 2559,
         "exact": true
       },
       {
-        "name": "com.moorishtimes/moorish-times",
-        "before": 7270,
-        "after": 14676,
+        "name": "io.github.turbyho/kicad-workbench",
+        "before": 46310,
+        "after": 69023,
         "exact": true
       },
       {
-        "name": "com.darwintrials/quadruped-robot-simulation",
-        "before": 11122,
-        "after": 18259,
+        "name": "link.sosa/tools",
+        "before": 14656,
+        "after": 37330,
         "exact": true
       },
       {
-        "name": "site.chatgpt.mad-meenar.irl-ai-sticker-studio/irl-ai",
-        "before": 3792,
-        "after": 10775,
+        "name": "de.calcing.saas/engineering",
+        "before": 8111,
+        "after": 30284,
         "exact": true
       },
       {
-        "name": "com.condoredge/mcp",
-        "before": 24340,
-        "after": 31269,
-        "exact": true
-      },
-      {
-        "name": "bot.wael.safir/embassy",
-        "before": 14685,
-        "after": 21476,
-        "exact": true
-      },
-      {
-        "name": "io.github.whassan007/neuralese",
-        "before": 14685,
-        "after": 21476,
-        "exact": true
-      },
-      {
-        "name": "io.github.whassan007/safir-embassy",
-        "before": 14685,
-        "after": 21476,
+        "name": "uk.co.northfieldsoftware/mcp",
+        "before": 25197,
+        "after": 45263,
         "exact": true
       },
       {
         "name": "com.diziluma/diziluma-mcp",
-        "before": 25525,
-        "after": 32300,
+        "before": 32300,
+        "after": 50303,
         "exact": true
       },
       {
-        "name": "io.github.BiteFoundry/xlsx",
-        "before": 7781,
-        "after": 1103,
+        "name": "io.github.Oscilla-Sound/oscilla",
+        "before": 6438,
+        "after": 24025,
+        "exact": true
+      },
+      {
+        "name": "io.github.erkamyaman/rust-anything",
+        "before": 11221,
+        "after": 26525,
+        "exact": true
+      },
+      {
+        "name": "dev.workers.seed-ai-agent.seed-api-hub/seed-api-hub",
+        "before": 13273,
+        "after": 26511,
         "exact": false
       },
       {
-        "name": "com.cryptohftdata/market-data",
-        "before": 1842,
-        "after": 8248,
+        "name": "site.chatgpt.sunghoonjisunghoon.aimaris/aimaris-free-ocean",
+        "before": 839,
+        "after": 13838,
         "exact": true
       },
       {
-        "name": "io.github.mod8l/perceive8",
-        "before": 14024,
-        "after": 20403,
+        "name": "com.roxyapi/astrology",
+        "before": 50796,
+        "after": 38900,
         "exact": true
       },
       {
-        "name": "com.burs-ia/check-server",
-        "before": 13357,
-        "after": 7017,
+        "name": "com.buckybuild/bucky",
+        "before": 36291,
+        "after": 47991,
         "exact": true
       },
       {
-        "name": "com.burs-ia/find-server",
-        "before": 13357,
-        "after": 7017,
+        "name": "com.dispenseflow/store-builder",
+        "before": 23064,
+        "after": 34762,
         "exact": true
       },
       {
-        "name": "com.burs-ia/mcp",
-        "before": 13357,
-        "after": 7017,
+        "name": "io.github.ffschrattenecker/tm1-mcp-server",
+        "before": 26423,
+        "after": 37900,
+        "exact": true
+      },
+      {
+        "name": "io.github.nohosa001-pixel/minerals-oracle-x402",
+        "before": 17697,
+        "after": 6720,
+        "exact": true
+      },
+      {
+        "name": "io.github.zhangxun-ai/hongyan-mcp",
+        "before": 4666,
+        "after": 15543,
+        "exact": true
+      },
+      {
+        "name": "com.cuttoquote/cut-to-quote",
+        "before": 13848,
+        "after": 24701,
+        "exact": true
+      },
+      {
+        "name": "xyz.quantumatlas/extraction-hub",
+        "before": 7477,
+        "after": 18293,
+        "exact": true
+      },
+      {
+        "name": "com.substrateai/payers",
+        "before": 21483,
+        "after": 32194,
+        "exact": true
+      },
+      {
+        "name": "com.storagemarketdata/storagemarketdata",
+        "before": 14837,
+        "after": 25383,
+        "exact": true
+      },
+      {
+        "name": "com.vanwestpartners/marketsentry",
+        "before": 14837,
+        "after": 25383,
+        "exact": true
+      },
+      {
+        "name": "de.akorus/bbtv",
+        "before": 17327,
+        "after": 26621,
+        "exact": true
+      },
+      {
+        "name": "ai.klarix/intelligence",
+        "before": 11216,
+        "after": 2160,
+        "exact": true
+      },
+      {
+        "name": "com.converserai/converserai",
+        "before": 5792,
+        "after": 14652,
+        "exact": true
+      },
+      {
+        "name": "dev.workers.x402-kr.x402-api/kr-agent-utilities",
+        "before": 40661,
+        "after": 49432,
+        "exact": true
+      },
+      {
+        "name": "io.github.nohosa001-pixel/eudr-compliance-agent",
+        "before": 15961,
+        "after": 7238,
+        "exact": true
+      },
+      {
+        "name": "com.auditnewportnews/public-archive",
+        "before": 16868,
+        "after": 8335,
+        "exact": true
+      },
+      {
+        "name": "io.github.open-salesblink/cold-email-salesblink",
+        "before": 40011,
+        "after": 48332,
+        "exact": true
+      },
+      {
+        "name": "io.github.fpachecoibz/redata-mcp",
+        "before": 14666,
+        "after": 22395,
+        "exact": true
+      },
+      {
+        "name": "com.roxyapi/chinese-astrology",
+        "before": 22514,
+        "after": 14789,
+        "exact": true
+      },
+      {
+        "name": "com.roxyapi/human-design",
+        "before": 19318,
+        "after": 11681,
+        "exact": true
+      },
+      {
+        "name": "com.enshapeapp/enshape",
+        "before": 15937,
+        "after": 23223,
+        "exact": true
+      },
+      {
+        "name": "com.innbocks/mcp",
+        "before": 1594,
+        "after": 8336,
+        "exact": true
+      },
+      {
+        "name": "co.civai.nova/leads-discovery-agent",
+        "before": 17547,
+        "after": 24047,
+        "exact": true
+      },
+      {
+        "name": "io.github.MyOpenFund/myopenfund-mcp",
+        "before": 9437,
+        "after": 15822,
+        "exact": true
+      },
+      {
+        "name": "com.aioffhours/off-hours",
+        "before": 5863,
+        "after": 12211,
+        "exact": true
+      },
+      {
+        "name": "dev.pages.shipvet-hub/agent-webhook-vault",
+        "before": 3771,
+        "after": 10058,
+        "exact": true
+      },
+      {
+        "name": "io.github.delfrinandopranata/open-simulator",
+        "before": 4860,
+        "after": 11124,
+        "exact": true
+      },
+      {
+        "name": "app.spirelight/spirelight",
+        "before": 6834,
+        "after": 12912,
+        "exact": true
+      },
+      {
+        "name": "io.github.vitali87/code-graph-rag",
+        "before": 21450,
+        "after": 27280,
+        "exact": true
+      },
+      {
+        "name": "io.github.nuncaeslupus/reelspec",
+        "before": 8693,
+        "after": 3176,
+        "exact": true
+      },
+      {
+        "name": "run.wield/wield",
+        "before": 1615,
+        "after": 7119,
         "exact": true
       }
     ],
     "counts": {
-      "added": 1336,
-      "removed": 19,
-      "wentDown": 96,
-      "cameBack": 86,
-      "packagesDown": 52,
-      "packagesBack": 18,
-      "tokenChanges": 356
+      "added": 1309,
+      "removed": 22,
+      "wentDown": 119,
+      "cameBack": 84,
+      "packagesDown": 60,
+      "packagesBack": 23,
+      "tokenChanges": 328
     }
   },
   "heaviest": [
@@ -6831,155 +6899,155 @@
       "host": "mcp.replynodes.com"
     },
     {
-      "name": "com.radarbg/24-7-finance-compliance-poller",
+      "name": "com.radarbg/base-token-launch-sniper-feed",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1474629,
+      "toolsTokens": 963483,
+      "claudeTokens": 1454977,
+      "claudeTokensCc": 1475101,
       "host": "radarbg.com"
     },
     {
-      "name": "com.radarbg/24-7-poller",
+      "name": "com.radarbg/bulk-agent-wallet-trust-kya",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1466803,
+      "toolsTokens": 963483,
+      "claudeTokens": 1454977,
+      "claudeTokensCc": 1478455,
       "host": "radarbg.com"
     },
     {
-      "name": "com.radarbg/agent-mcp-server-health-audit",
+      "name": "com.radarbg/bulk-eu-vat-validation",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1474629,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1473919,
       "host": "radarbg.com"
     },
     {
-      "name": "com.radarbg/bank-statement-parser",
+      "name": "com.radarbg/bulk-ofac-eu-sanctions-watchlist-screen",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1469039,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1486217,
       "host": "radarbg.com"
     },
     {
-      "name": "com.radarbg/bulk-aviation-route-brief",
+      "name": "com.radarbg/bulk-iban-validator",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1473511,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1470565,
       "host": "radarbg.com"
     },
     {
-      "name": "com.radarbg/bulk-central-bank-rates",
+      "name": "com.radarbg/domain-intel",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1472393,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1466093,
       "host": "radarbg.com"
     },
     {
-      "name": "com.radarbg/bulk-evm-block-nonce-check",
+      "name": "com.radarbg/bulk-website-contacts",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1475747,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1470565,
       "host": "radarbg.com"
     },
     {
-      "name": "com.radarbg/bulk-evm-wallet-portfolios",
+      "name": "com.radarbg/news-headlines-api",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1476865,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1468329,
       "host": "radarbg.com"
     },
     {
-      "name": "com.radarbg/bulk-url-metadata-extractor",
+      "name": "com.radarbg/remote-jobs-api",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1474629,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1469447,
       "host": "radarbg.com"
     },
     {
-      "name": "com.radarbg/e-invoice-vat-xrechnung-validator",
+      "name": "com.radarbg/inflation-cpi-api",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1479101,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1470565,
       "host": "radarbg.com"
     },
     {
-      "name": "com.radarbg/mcp-poller",
+      "name": "com.radarbg/token-rugcheck",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1466803,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1468329,
       "host": "radarbg.com"
     },
     {
-      "name": "com.radarbg/radar-tools",
+      "name": "com.radarbg/ssl-certificate-check",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1465685,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1470565,
       "host": "radarbg.com"
     },
     {
-      "name": "com.radarbg/smart-money-tracker",
+      "name": "com.radarbg/vulnerability-scan",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1469039,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1469447,
       "host": "radarbg.com"
     },
     {
-      "name": "com.radarbg/stablecoin-depeg-monitor",
+      "name": "com.radarbg/youtube-transcript",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1474629,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1468329,
       "host": "radarbg.com"
     },
     {
-      "name": "com.radarbg/video-frame-extractor",
+      "name": "io.github.Radarbg/app-reviews-api",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1469039,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1468329,
       "host": "radarbg.com"
     },
     {
-      "name": "io.github.Radarbg/airport-report",
+      "name": "io.github.Radarbg/bulk-agent-wallet-trust-kya",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1464567,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1478391,
       "host": "radarbg.com"
     },
     {
-      "name": "io.github.Radarbg/bulk-aviation-route-brief",
+      "name": "io.github.Radarbg/bulk-github-repo-intel",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1473511,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1472801,
       "host": "radarbg.com"
     },
     {
-      "name": "io.github.Radarbg/bulk-fx-metals-macro-brief",
+      "name": "io.github.Radarbg/bulk-url-metadata-extractor",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1476865,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1475037,
       "host": "radarbg.com"
     },
     {
-      "name": "io.github.Radarbg/bulk-ip-asn-reputation",
+      "name": "io.github.Radarbg/bulk-defi-protocol-risk-desk",
       "toolCount": 1118,
-      "toolsTokens": 963231,
-      "claudeTokens": 1454505,
-      "claudeTokensCc": 1474629,
+      "toolsTokens": 963432,
+      "claudeTokens": 1454913,
+      "claudeTokensCc": 1478391,
       "host": "radarbg.com"
     }
   ]
