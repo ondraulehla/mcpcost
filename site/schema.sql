@@ -136,6 +136,14 @@ CREATE TABLE IF NOT EXISTS mcp_use (
   PRIMARY KEY (day, agent, client, method, tool)
 ) WITHOUT ROWID;
 
+-- The crawler pages' data of one UTC day as JSON (lib/crawlers.ts), made from mcp_use by the first reader of the day.
+-- One row, the day's: the older rows are deleted when it is written. Each Cloudflare data center reads this row and
+-- not the whole mcp_use table.
+CREATE TABLE IF NOT EXISTS crawler_days (
+  day TEXT PRIMARY KEY,
+  data TEXT NOT NULL
+) WITHOUT ROWID;
+
 CREATE TABLE IF NOT EXISTS hosts (
   host TEXT PRIMARY KEY,
   servers INTEGER NOT NULL,

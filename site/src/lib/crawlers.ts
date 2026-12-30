@@ -145,16 +145,41 @@ async function readCrawlerData(db: D1Database): Promise<CrawlerData> {
   return { crawlers, shown: crawlers.reduce((a, c) => a + c.requests, 0), measured: { days: span?.days ?? 0, first: span?.first ?? '', last: span?.last ?? '', requests: span?.requests ?? 0, agents: span?.agents ?? 0 } };
 }
 
+/**
+ * The day's data from its row in crawler_days, or from the counts table when the row is not there: then the row is
+ * written for the readers that come after. The edge cache is one for each Cloudflare data center, so without the row
+ * each data center read the whole counts table once a day: on 2026-12-30 that was about 2.3 of the 2.4 million rows
+ * read in eight hours. A row costs one row read. A database with no crawler_days table (a deploy before its schema)
+ * and a row that is not JSON fall back to the counts table.
+ */
+export async function storedCrawlerData(db: D1Database, day: string): Promise<CrawlerData> {
+  try {
+    const row = await db.prepare('SELECT data FROM crawler_days WHERE day = ?').bind(day).first<{ data: string }>();
+    if (row) return JSON.parse(row.data) as CrawlerData;
+  } catch {
+    // No table or no JSON: read the counts.
+  }
+  const data = await readCrawlerData(db);
+  try {
+    await db.prepare('INSERT OR REPLACE INTO crawler_days (day, data) VALUES (?, ?)').bind(day, JSON.stringify(data)).run();
+    await db.prepare('DELETE FROM crawler_days WHERE day < ?').bind(day).run();
+  } catch {
+    // A day without the row costs reads, not a page.
+  }
+  return data;
+}
+
 /** The data of the UTC day in this isolate. */
 let memo: { day: string; data: CrawlerData } | undefined;
 /** Never a page: only the key of the day's data in the edge cache. */
 const dataKey = (day: string) => new Request(`https://mcpcost.ulehla.dev/__data/crawlers/${day}`, { method: 'GET' });
 
 /**
- * Every crawler. The table is read once for a UTC day: the result stays in the isolate and in the edge cache, and
- * the 101 crawler pages, the list and the sitemap take it from there. Without that, each page render read the whole
- * table three times, and on 2026-12-01 these reads were 3.7 of the day's 6.1 million rows read (the pages are cached
- * by URL, but each deploy starts that cache anew). A db given by the caller is read directly, for the tests.
+ * Every crawler. The counts table is read once for a UTC day: the result stays in the isolate, in the edge cache of
+ * the data center and in one row of crawler_days, and the 101 crawler pages, the list and the sitemap take it from
+ * there. Without that, each page render read the whole table three times, and on 2026-12-01 these reads were 3.7 of
+ * the day's 6.1 million rows read (the pages are cached by URL, but each deploy starts that cache anew). A db given by
+ * the caller is read directly, for the tests.
  */
 export async function crawlerData(db?: D1Database): Promise<CrawlerData> {
   if (db) return readCrawlerData(db);
@@ -166,14 +191,14 @@ export async function crawlerData(db?: D1Database): Promise<CrawlerData> {
     const hit = await edge?.match(dataKey(day));
     if (hit) data = (await hit.json()) as CrawlerData;
   } catch {
-    // The cache does not answer: read the table.
+    // The cache does not answer: read the row.
   }
   if (!data) {
-    data = await readCrawlerData((env as unknown as { DB: D1Database }).DB);
+    data = await storedCrawlerData((env as unknown as { DB: D1Database }).DB, day);
     try {
       await edge?.put(dataKey(day), new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=86400' } }));
     } catch {
-      // A day without the edge cache costs reads, not a page.
+      // A day without the edge cache costs one row read for each isolate, not a page.
     }
   }
   memo = { day, data };

@@ -174,6 +174,13 @@ function kind(agent) {
   if (/Mozilla\/5\.0/.test(agent) && /Chrome|Safari|Firefox|Edg/.test(agent)) return 'browser';
   return 'tool';
 }
+/**
+ * Claude loads the board's MCP server for each account that connects it. These requests come from Anthropic's network
+ * to /mcp with the agent Claude-User and they grow with the use of the connector: 843 in an hour on 2026-12-30.
+ * They are not a scraper, so the per-network threshold does not count them. The same agent from another network, or
+ * on another path, is counted.
+ */
+const isClaudeConnector = (agent, asn, shapeOfUrl) => String(asn) === '396982' && /^Claude-User\b/.test(agent) && shapeOfUrl === '/mcp';
 const bump = (m, k, by = 1) => m.set(k, (m.get(k) ?? 0) + by);
 /** The hourly bucket with the most of a field: GitHub runs the schedule late and skips hours at times, so a window may span many. */
 function worstHour(byHour, field) {
@@ -340,7 +347,7 @@ for (const e of logs.events) {
   const ten = tenMinutes(e);
   bump(byNetwork, network);
   bump(tenOf(tenByNetwork, network), ten);
-  if (k !== 'named crawler') {
+  if (k !== 'named crawler' && !isClaudeConnector(agent, asn, s)) {
     bump(byNetworkUnnamed, network);
     bump(tenOf(tenByNetworkUnnamed, network), ten);
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { memoryD1 } from './d1';
-import { buildCrawlers, crawlerData, isNamedCrawler, perDay, productName, slugOf, type AgentCounts } from '../src/lib/crawlers';
+import { buildCrawlers, crawlerData, isNamedCrawler, perDay, productName, slugOf, storedCrawlerData, type AgentCounts } from '../src/lib/crawlers';
 
 /**
  * The crawler pages (src/lib/crawlers.ts) show clients by name. The rules must keep out every name that can stand
@@ -101,5 +101,38 @@ describe('crawlerData', () => {
   });
   it('gives an empty list for a table with no rows', async () => {
     expect(await crawlerData(memoryD1().d1)).toEqual({ crawlers: [], shown: 0, measured: { days: 0, first: '', last: '', requests: 0, agents: 0 } });
+  });
+});
+
+describe('storedCrawlerData', () => {
+  const seed = (db: ReturnType<typeof memoryD1>, count: number) => {
+    const add = db.sql.prepare('INSERT OR REPLACE INTO mcp_use (day, agent, client, method, tool, count) VALUES (?, ?, ?, ?, ?, ?)');
+    for (const day of ['2026-11-23', '2026-11-24']) add.run(day, SENTINEL, 'glimind-probe', 'initialize', '', count);
+  };
+  it('writes the day\'s row at the first read and reads only that row after it', async () => {
+    const db = memoryD1();
+    seed(db, 10);
+    const first = await storedCrawlerData(db.d1, '2026-12-30');
+    expect(first.measured.requests).toBe(20);
+    expect(db.sql.prepare('SELECT day FROM crawler_days').all()).toEqual([{ day: '2026-12-30' }]);
+    // The counts change in the day: the row holds the day's first answer.
+    seed(db, 99);
+    expect(await storedCrawlerData(db.d1, '2026-12-30')).toEqual(first);
+  });
+  it('reads the counts again on the next day and keeps one row', async () => {
+    const db = memoryD1();
+    seed(db, 10);
+    await storedCrawlerData(db.d1, '2026-12-30');
+    seed(db, 99);
+    expect((await storedCrawlerData(db.d1, '2026-12-31')).measured.requests).toBe(198);
+    expect(db.sql.prepare('SELECT day FROM crawler_days').all()).toEqual([{ day: '2026-12-31' }]);
+  });
+  it('reads the counts when the table is not there or the row is not JSON', async () => {
+    const db = memoryD1();
+    seed(db, 10);
+    db.sql.prepare("INSERT INTO crawler_days (day, data) VALUES ('2026-12-30', 'not json')").run();
+    expect((await storedCrawlerData(db.d1, '2026-12-30')).measured.requests).toBe(20);
+    db.sql.exec('DROP TABLE crawler_days');
+    expect((await storedCrawlerData(db.d1, '2026-12-30')).measured.requests).toBe(20);
   });
 });
