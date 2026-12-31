@@ -1006,7 +1006,8 @@ export async function listServers(query: ListQuery): Promise<ListResult> {
  * with more of the query's words in their own name (the part after the slash) or title, then the stars of the repository, the npm downloads, and
  * the smaller token cost. The list by token cost put the heaviest match first: a search for "notion" on 2026-12-31
  * gave a server of 120,000 tokens that only names Notion in its description, and the Notion servers from row four.
- * It reads the full-text matches, at most MATCH_CAP of them, and sorts them, as each search does. Pages go by number
+ * It reads the full-text matches (the title matches and the matches in any column, at most MATCH_CAP of each) and
+ * sorts them. Pages go by number
  * only. Null when the text has no word that the index can match.
  */
 export async function bestServers(query: Pick<ListQuery, 'status' | 'page' | 'perPage' | 'run'> & { q: string }): Promise<{ rows: ListRow[]; hasNext: boolean; page: number } | null> {
@@ -1017,7 +1018,12 @@ export async function bestServers(query: Pick<ListQuery, 'status' | 'page' | 'pe
   const filter = listFilter({ q: query.q, status: query.status }, run, SORTS.name);
   const status = statusCondition(filter.statuses, false);
   const where = [...(status.sql ? [status.sql] : []), ...filter.where];
-  const from = listFrom(filter.fts);
+  // Two sets of matches, each up to the cap: the servers with every word in their title, then the matches in any
+  // column. A word such as "github" is in the name of half the registry (io.github.<owner>), so the first matches
+  // in any column are a chance sample of 55,000 rows; the title matches (a few hundred) are the servers for it.
+  const inTitle = words.map((w) => `title : "${w}"`).join(' AND ');
+  const matches = (alias: string) => `SELECT match_rowid FROM (SELECT rowid AS match_rowid FROM servers_fts WHERE servers_fts MATCH ? LIMIT ${MATCH_CAP + 1}) AS ${alias}`;
+  const from = { sql: `(${matches('t')} UNION ${matches('a')}) AS m CROSS JOIN servers ON servers.rowid = m.match_rowid`, binds: [inTitle, filter.fts] };
   const usable = ['ok', ...GATED_STATUSES];
   // The server's own name is the part after the slash: the part before it is the publisher's namespace, and
   // "io.github." there made each second server a match for "github".
