@@ -691,13 +691,18 @@ export interface ListResult {
  * finds DeepWiki and "git copilot" finds api.githubcopilot.com. Shorter words
  * cannot be matched by trigrams and are dropped. Returns null when nothing is left.
  */
-export function ftsQuery(q: string): string | null {
-  const tokens = q
+/** The words of a search text that the full-text index can match: lower case, three characters or more, six at most. */
+export function queryWords(q: string): string[] {
+  return q
     .toLowerCase()
     .split(/[^\p{L}\p{N}_.\-]+/u)
     .map((t) => t.replace(/"/g, ''))
     .filter((t) => [...t].length >= 3)
     .slice(0, 6);
+}
+
+export function ftsQuery(q: string): string | null {
+  const tokens = queryWords(q);
   if (!tokens.length) return null;
   return tokens.map((t) => `"${t}"`).join(' AND ');
 }
@@ -993,6 +998,39 @@ export async function listServers(query: ListQuery): Promise<ListResult> {
     nextCursor: last ? edge(last) : null,
     prevCursor: first ? edge(first) : null
   };
+}
+
+/**
+ * The servers that fit a search best, for the question "is there a server for this product or this job". The order:
+ * first the servers that a client can use (they answer, or they answer after sign-in or payment), then the servers
+ * with more of the query's words in their name or title, then the stars of the repository, the npm downloads, and
+ * the smaller token cost. The list by token cost put the heaviest match first: a search for "notion" on 2026-12-31
+ * gave a server of 120,000 tokens that only names Notion in its description, and the Notion servers from row four.
+ * It reads the full-text matches, at most MATCH_CAP of them, and sorts them, as each search does. Pages go by number
+ * only. Null when the text has no word that the index can match.
+ */
+export async function bestServers(query: Pick<ListQuery, 'status' | 'page' | 'perPage' | 'run'> & { q: string }): Promise<{ rows: ListRow[]; hasNext: boolean; page: number } | null> {
+  const words = queryWords(query.q);
+  if (!words.length) return null;
+  const needsRun = query.status === 'down' || query.status === 'noanswer';
+  const run = query.run === undefined ? (needsRun ? await latestRun(['topHosts', 'changes', 'heaviest']) : null) : query.run;
+  const filter = listFilter({ q: query.q, status: query.status }, run, SORTS.name);
+  const status = statusCondition(filter.statuses, false);
+  const where = [...(status.sql ? [status.sql] : []), ...filter.where];
+  const from = listFrom(filter.fts);
+  const usable = ['ok', ...GATED_STATUSES];
+  const inName = words.map(() => "(instr(lower(name || ' ' || coalesce(title, '')), ?) > 0)").join(' + ');
+  const perPage = Math.min(200, Math.max(10, query.perPage ?? 20));
+  const page = Math.min(MAX_NUMBERED_PAGE, Math.max(1, query.page ?? 1));
+  const sql = `SELECT ${LIST_COLUMNS} FROM ${from.sql} ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+    ORDER BY CASE WHEN status IN (${usable.map(() => '?').join(', ')}) THEN 0 ELSE 1 END, ${inName} DESC,
+      coalesce(stars, -1) DESC, coalesce(npm_downloads, -1) DESC, shown_tokens IS NULL, shown_tokens ASC, name ASC
+    LIMIT ? OFFSET ?`;
+  const { results } = await db()
+    .prepare(sql)
+    .bind(...from.binds, ...status.binds, ...filter.binds, ...usable, ...words, perPage + 1, (page - 1) * perPage)
+    .all<ListRow>();
+  return { rows: results.slice(0, perPage), hasNext: results.length > perPage, page };
 }
 
 /**

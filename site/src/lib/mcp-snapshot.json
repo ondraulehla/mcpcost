@@ -432,7 +432,7 @@
       {
         "name": "search_servers",
         "title": "Search the registry board",
-        "description": "Finds servers on the board by words in their name, title, description or host, with optional filters, sorted by exact Claude token cost (highest first) by default. A word matches as a prefix, so one search for postgres also finds postgresql: do not send a second search for a longer form of the same word. With no query and no filter it ranks the whole board, so page 1 is the most expensive servers in the registry and sort=claude-asc the cheapest. A cheapest-first sort leaves out the servers that list no tools. A row of a server that needs sign-in has no count of its own; fromPackage then gives the count of the package of its publisher when the board has one. Use it to discover servers or to rank them by cost; use lookup_server once you have a name, compare_servers for a few side by side, registry_summary for the totals. Returns up to 20 servers per page with name, host, status, tool count, tokens, stars and npm downloads. The cheapest server for a job is often one that few people use: to find the servers that people use, search with sort=stars, and weigh the stars with the cost before you name a server. When the query names a product whose maker publishes a server of its own (Notion, Linear, GitHub, Stripe and some forty more), official has that server on the first page, whatever the sort: name it first, since a list by stars or by cost often leaves it out. Page numbers go to 20; after that pass the `next` value of the previous answer as `cursor`. Sorting by the estimate, latency, protocol, registry date, stars or downloads needs a query or a small status; on a bigger list the answer keeps the token order and says so in `sort`.",
+        "description": "Finds MCP servers on the board by words in their name, title, description or host. Use it when the user asks if a product or a service has an MCP server or a connector, when the user wants a server for a job, and to rank servers by cost. With a query the default order is best fit (sort=best): first the servers that a client can use (they answer, or they answer after sign-in), then the servers with the words of the query in their name or title, then the GitHub stars of the repository, then the smaller token cost. With no query it ranks the whole board by exact Claude token cost, highest first, so page 1 is the most expensive servers in the registry and sort=claude-asc the cheapest. A word matches as a prefix, so one search for postgres also finds postgresql: do not send a second search for a longer form of the same word. When the query names a product whose maker publishes a server of its own (Notion, Linear, GitHub, Stripe and some forty more), official has that server on the first page, whatever the sort: name it first. The cheapest server for a job is often one that few people use: weigh the stars with the cost before you name a server. A cheapest-first sort leaves out the servers that list no tools. A row of a server that needs sign-in has no count of its own; fromPackage then gives the count of the package of its publisher when the board has one. Use lookup_server once you have a name, compare_servers for a few side by side, registry_summary for the totals. Returns up to 20 servers per page with name, host, status, tool count, tokens, stars and npm downloads. Page numbers go to 20; after that pass the `next` value of the previous answer as `cursor` (a best-fit list has page numbers only). Sorting by the estimate, latency, protocol, registry date, stars or downloads needs a query or a small status; on a bigger list the answer keeps the token order and says so in `sort`.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -455,6 +455,7 @@
             "sort": {
               "type": "string",
               "enum": [
+                "best",
                 "claude",
                 "claude-asc",
                 "tokens",
@@ -475,7 +476,7 @@
                 "stars",
                 "downloads"
               ],
-              "description": "claude = exact Claude tokens, highest first (default); claude-asc = lowest first, servers with no tools left out; tokens = the o200k_base estimate; tools = tool count; latency = initialize time; name; updated = registry date; stars = GitHub stars of the repository, most first, with a query only; downloads = npm downloads of the last seven days, most first, with a query only"
+              "description": "best = best fit for the query: usable servers first, then the words of the query in the name or title, then stars (default with a query, needs a query); claude = exact Claude tokens, highest first (default with no query); claude-asc = lowest first, servers with no tools left out; tokens = the o200k_base estimate; tools = tool count; latency = initialize time; name; updated = registry date; stars = GitHub stars of the repository, most first, with a query only; downloads = npm downloads of the last seven days, most first, with a query only"
             },
             "page": {
               "type": "integer",

@@ -184,6 +184,37 @@ describe('the tools of the MCP server', () => {
     expect(validLookup(fresh), JSON.stringify(validLookup.errors)).toBe(true);
   });
 
+  it('put the best fit first in a search with a query, and keep the order by cost on request', async () => {
+    const add = db.sql.prepare(
+      "INSERT INTO servers (name, title, description, url, host, transport, probed_at, status, tool_count, tools_tokens, claude_tokens, stars) VALUES (?, ?, ?, ?, ?, 'streamable-http', '2026-12-31T08:00:00.000Z', ?, ?, ?, ?, ?)"
+    );
+    // The heavy server names the product in its description only; the product's servers name it in their name.
+    add.run('io.github.heavy/suite', 'Suite', 'One server for all, reads zettel pages too', 'https://suite.example/mcp', 'suite.example', 'ok', 90, 80000, 90000, 900);
+    add.run('io.github.zettel/zettel-mcp', 'Zettel', 'The zettel server', 'https://zettel.example/mcp', 'zettel.example', 'auth', null, null, null, 50);
+    add.run('io.github.fan/zettel-notes', 'Zettel notes', 'Notes', 'https://fan.example/mcp', 'fan.example', 'ok', 4, 1800, 2000, 5);
+    add.run('io.github.dead/zettel-old', 'Zettel old', 'Gone', 'https://dead.example/mcp', 'dead.example', 'dns', null, null, null, 9999);
+    const search = async (args: object) => (await rpc('tools/call', { name: 'search_servers', arguments: args })).result?.structuredContent as { sort: string; next: string | null; note?: string; servers: Array<{ name: string }> };
+    const best = await search({ query: 'zettel' });
+    expect(best.sort).toBe('best');
+    expect(best.servers.map((r) => r.name)).toEqual(['io.github.zettel/zettel-mcp', 'io.github.fan/zettel-notes', 'io.github.heavy/suite', 'io.github.dead/zettel-old']);
+    expect(best.note).toContain('Best fit');
+    expect(best.next).toBeNull();
+    expect((await search({ query: 'zettel', sort: 'best' })).servers.map((r) => r.name)).toEqual(best.servers.map((r) => r.name));
+    // A status filter stays in force.
+    expect((await search({ query: 'zettel', status: 'ok' })).servers.map((r) => r.name)).toEqual(['io.github.fan/zettel-notes', 'io.github.heavy/suite']);
+    // The order by cost is there on request, and it is the order of a list with no query.
+    const byCost = await search({ query: 'zettel', sort: 'claude' });
+    expect(byCost.sort).toBe('claude');
+    expect(byCost.servers[0].name).toBe('io.github.heavy/suite');
+    expect((await search({})).sort).toBe('claude');
+    expect((await search({ sort: 'best' })).sort).toBe('claude');
+    // Words that the index cannot match (under three characters) give the list by cost, not an error.
+    expect((await search({ query: 'ab' })).sort).toBe('claude');
+    const tools = (await rpc('tools/list')).result?.tools as Tool[];
+    const valid = new Ajv({ strict: false, allErrors: true }).compile(tools.find((t) => t.name === 'search_servers')!.outputSchema);
+    expect(valid(best), JSON.stringify(valid.errors)).toBe(true);
+  });
+
   it('leave a server with no tools out of a cheapest-first search, and say so', async () => {
     db.sql
       .prepare("INSERT INTO servers (name, title, url, host, transport, probed_at, status, tool_count, tools_tokens, claude_tokens) VALUES ('io.github.zero/empty', 'Empty', 'https://empty.example/mcp', 'empty.example', 'streamable-http', '2026-12-01T12:00:00.000Z', 'ok', 0, 0, 0)")

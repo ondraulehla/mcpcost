@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
-import { findByPackage, findByUrl, getServer, latestRun, listRowsByNames, listServers, SORTS, MAX_NUMBERED_PAGE, decodeCursor, encodeCursor, type ListRow, type SortKey } from './db';
+import { bestServers, findByPackage, findByUrl, getServer, latestRun, listRowsByNames, listServers, SORTS, MAX_NUMBERED_PAGE, decodeCursor, encodeCursor, type ListRow, type SortKey } from './db';
 import { officialFor } from './official';
 import { gatedExtras, packageCount } from './gated';
 import { label } from './format';
@@ -160,17 +160,17 @@ function build(): McpServer {
     }
   );
 
-  tool<{ query?: string; status?: 'ok' | 'auth' | 'payment' | 'newer_protocol' | 'down' | 'noanswer'; sort?: SortKey; page?: number; cursor?: string }>(
+  tool<{ query?: string; status?: 'ok' | 'auth' | 'payment' | 'newer_protocol' | 'down' | 'noanswer'; sort?: SortKey | 'best'; page?: number; cursor?: string }>(
     'search_servers',
     {
       title: 'Search the registry board',
       description:
-        'Finds servers on the board by words in their name, title, description or host, with optional filters, sorted by exact Claude token cost (highest first) by default. A word matches as a prefix, so one search for postgres also finds postgresql: do not send a second search for a longer form of the same word. With no query and no filter it ranks the whole board, so page 1 is the most expensive servers in the registry and sort=claude-asc the cheapest. A cheapest-first sort leaves out the servers that list no tools. A row of a server that needs sign-in has no count of its own; fromPackage then gives the count of the package of its publisher when the board has one. Use it to discover servers or to rank them by cost; use lookup_server once you have a name, compare_servers for a few side by side, registry_summary for the totals. Returns up to 20 servers per page with name, host, status, tool count, tokens, stars and npm downloads. The cheapest server for a job is often one that few people use: to find the servers that people use, search with sort=stars, and weigh the stars with the cost before you name a server. When the query names a product whose maker publishes a server of its own (Notion, Linear, GitHub, Stripe and some forty more), official has that server on the first page, whatever the sort: name it first, since a list by stars or by cost often leaves it out. Page numbers go to 20; after that pass the `next` value of the previous answer as `cursor`. Sorting by the estimate, latency, protocol, registry date, stars or downloads needs a query or a small status; on a bigger list the answer keeps the token order and says so in `sort`.',
+        'Finds MCP servers on the board by words in their name, title, description or host. Use it when the user asks if a product or a service has an MCP server or a connector, when the user wants a server for a job, and to rank servers by cost. With a query the default order is best fit (sort=best): first the servers that a client can use (they answer, or they answer after sign-in), then the servers with the words of the query in their name or title, then the GitHub stars of the repository, then the smaller token cost. With no query it ranks the whole board by exact Claude token cost, highest first, so page 1 is the most expensive servers in the registry and sort=claude-asc the cheapest. A word matches as a prefix, so one search for postgres also finds postgresql: do not send a second search for a longer form of the same word. When the query names a product whose maker publishes a server of its own (Notion, Linear, GitHub, Stripe and some forty more), official has that server on the first page, whatever the sort: name it first. The cheapest server for a job is often one that few people use: weigh the stars with the cost before you name a server. A cheapest-first sort leaves out the servers that list no tools. A row of a server that needs sign-in has no count of its own; fromPackage then gives the count of the package of its publisher when the board has one. Use lookup_server once you have a name, compare_servers for a few side by side, registry_summary for the totals. Returns up to 20 servers per page with name, host, status, tool count, tokens, stars and npm downloads. Page numbers go to 20; after that pass the `next` value of the previous answer as `cursor` (a best-fit list has page numbers only). Sorting by the estimate, latency, protocol, registry date, stars or downloads needs a query or a small status; on a bigger list the answer keeps the token order and says so in `sort`.',
       annotations: READ_ONLY,
       inputSchema: {
         query: z.string().optional().describe('Words to match, three or more characters each, as prefixes: "git copilot" finds the GitHub Copilot servers. Omit for the whole list.'),
         status: z.enum(['ok', 'auth', 'payment', 'newer_protocol', 'down', 'noanswer']).optional().describe('ok = answers and lists tools; auth = needs credentials; payment = 402; newer_protocol = a protocol newer than the SDK; down = no valid answer for two days or more; noanswer = no valid answer for less than two days. Omit for all.'),
-        sort: z.enum(Object.keys(SORTS) as [SortKey, ...SortKey[]]).optional().describe('claude = exact Claude tokens, highest first (default); claude-asc = lowest first, servers with no tools left out; tokens = the o200k_base estimate; tools = tool count; latency = initialize time; name; updated = registry date; stars = GitHub stars of the repository, most first, with a query only; downloads = npm downloads of the last seven days, most first, with a query only'),
+        sort: z.enum(['best', ...Object.keys(SORTS)] as ['best', ...SortKey[]]).optional().describe('best = best fit for the query: usable servers first, then the words of the query in the name or title, then stars (default with a query, needs a query); claude = exact Claude tokens, highest first (default with no query); claude-asc = lowest first, servers with no tools left out; tokens = the o200k_base estimate; tools = tool count; latency = initialize time; name; updated = registry date; stars = GitHub stars of the repository, most first, with a query only; downloads = npm downloads of the last seven days, most first, with a query only'),
         page: z.number().int().min(1).max(MAX_NUMBERED_PAGE).optional().describe(`Page number, 1 to ${MAX_NUMBERED_PAGE}, twenty servers each; default 1. Not with cursor.`),
         cursor: z.string().optional().describe('The `next` value of a previous answer, to continue from there; replaces page')
       },
@@ -189,17 +189,26 @@ function build(): McpServer {
       // 2026-12-02). It is not a cheap server, it is one with nothing to count, so the band from 1 token leaves it out.
       const cheapestFirst = sort === 'claude-asc' || sort === 'tokens-asc';
       const makers = cursor || (page ?? 1) > 1 ? [] : officialFor(query);
-      const [{ rows, sort: used, hasNext, nextCursor }, own] = await Promise.all([
-        listServers({ q: query, status, sort: sort ?? 'claude', page: page ?? 1, perPage: 20, cursor: decodeCursor(cursor), tokens: cheapestFirst ? '1-' : undefined }),
+      // A search with words and no sort of its own is the question "is there a server for this": the order is the
+      // best fit, not the cost. A cursor belongs to the list that gave it, and no best-fit list gives one.
+      const wantsBest = Boolean(query) && !cursor && (sort === undefined || sort === 'best');
+      const listSort: SortKey = sort && sort !== 'best' ? sort : 'claude';
+      const [list, own] = await Promise.all([
+        (async () => {
+          const best = wantsBest ? await bestServers({ q: query!, status, page: page ?? 1, perPage: 20 }) : null;
+          if (best) return { rows: best.rows, sort: 'best', hasNext: best.hasNext, nextCursor: null };
+          return listServers({ q: query, status, sort: listSort, page: page ?? 1, perPage: 20, cursor: decodeCursor(cursor), tokens: cheapestFirst ? '1-' : undefined });
+        })(),
         listRowsByNames(makers.flatMap((m) => m.names))
       ]);
+      const { rows, sort: used, hasNext, nextCursor } = list;
       const rowOf = (r: ListRow) => {
         const fromPackage = packageCount(r);
         return { name: r.name, title: r.title, host: r.host, status: r.status, toolCount: r.tool_count, claudeTokens: r.claude_tokens, toolsTokens: r.tools_tokens, protocolVersion: r.protocol_version, stars: r.stars ?? null, npmDownloads: r.npm_downloads ?? null, page: `${SITE}/s/${r.name}`, ...(fromPackage ? { fromPackage } : {}) };
       };
       // The order of the list in official.ts. A server that is down is in it too: its status says so.
       const official = makers.flatMap((m) => m.names.flatMap((n) => own.filter((r) => r.name === n).map((r) => ({ maker: m.brand, ...rowOf(r) }))));
-      const out = { page: cursor ? undefined : (page ?? 1), sort: used, hasNext, next: hasNext && nextCursor ? encodeCursor(nextCursor) : null, ...(cheapestFirst ? { note: 'Servers that list no tools are left out of a cheapest-first list.' } : used === 'stars' ? { note: 'A list by stars has only the servers whose entry names a GitHub repository with a count on the board. The servers of one repository have the same count.' } : used === 'downloads' ? { note: 'A list by downloads has only the servers whose entry names an npm package with a count on the board.' } : {}), ...(official.length ? { official } : {}), servers: rows.map(rowOf) };
+      const out = { page: cursor ? undefined : (page ?? 1), sort: used, hasNext, next: hasNext && nextCursor ? encodeCursor(nextCursor) : null, ...(cheapestFirst ? { note: 'Servers that list no tools are left out of a cheapest-first list.' } : used === 'best' ? { note: 'Best fit for the query: usable servers first, then the words of the query in the name or title, then stars. For the order by cost pass sort=claude or sort=claude-asc. For the next page pass the page number.' } : used === 'stars' ? { note: 'A list by stars has only the servers whose entry names a GitHub repository with a count on the board. The servers of one repository have the same count.' } : used === 'downloads' ? { note: 'A list by downloads has only the servers whose entry names an npm package with a count on the board.' } : {}), ...(official.length ? { official } : {}), servers: rows.map(rowOf) };
       return { content: [{ type: 'text', text: JSON.stringify(out, null, 2) }], structuredContent: out };
     }
   );
