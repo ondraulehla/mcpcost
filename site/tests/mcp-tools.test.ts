@@ -193,15 +193,17 @@ describe('the tools of the MCP server', () => {
     add.run('io.github.zettel/zettel-mcp', 'Zettel', 'The zettel server', 'https://zettel.example/mcp', 'zettel.example', 'auth', null, null, null, 50);
     add.run('io.github.fan/zettel-notes', 'Zettel notes', 'Notes', 'https://fan.example/mcp', 'fan.example', 'ok', 4, 1800, 2000, 5);
     add.run('io.github.dead/zettel-old', 'Zettel old', 'Gone', 'https://dead.example/mcp', 'dead.example', 'dns', null, null, null, 9999);
+    // The word is in the publisher's namespace only, which is not the server's own name.
+    add.run('io.github.zettelfan/widgets', 'Widgets', 'Widgets, with a zettel export', 'https://widgets.example/mcp', 'widgets.example', 'ok', 2, 500, 600, 7000);
     const search = async (args: object) => (await rpc('tools/call', { name: 'search_servers', arguments: args })).result?.structuredContent as { sort: string; next: string | null; note?: string; servers: Array<{ name: string }> };
     const best = await search({ query: 'zettel' });
     expect(best.sort).toBe('best');
-    expect(best.servers.map((r) => r.name)).toEqual(['io.github.zettel/zettel-mcp', 'io.github.fan/zettel-notes', 'io.github.heavy/suite', 'io.github.dead/zettel-old']);
+    expect(best.servers.map((r) => r.name)).toEqual(['io.github.zettel/zettel-mcp', 'io.github.fan/zettel-notes', 'io.github.zettelfan/widgets', 'io.github.heavy/suite', 'io.github.dead/zettel-old']);
     expect(best.note).toContain('Best fit');
     expect(best.next).toBeNull();
     expect((await search({ query: 'zettel', sort: 'best' })).servers.map((r) => r.name)).toEqual(best.servers.map((r) => r.name));
     // A status filter stays in force.
-    expect((await search({ query: 'zettel', status: 'ok' })).servers.map((r) => r.name)).toEqual(['io.github.fan/zettel-notes', 'io.github.heavy/suite']);
+    expect((await search({ query: 'zettel', status: 'ok' })).servers.map((r) => r.name)).toEqual(['io.github.fan/zettel-notes', 'io.github.zettelfan/widgets', 'io.github.heavy/suite']);
     // The order by cost is there on request, and it is the order of a list with no query.
     const byCost = await search({ query: 'zettel', sort: 'claude' });
     expect(byCost.sort).toBe('claude');

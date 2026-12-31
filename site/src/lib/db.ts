@@ -1003,7 +1003,7 @@ export async function listServers(query: ListQuery): Promise<ListResult> {
 /**
  * The servers that fit a search best, for the question "is there a server for this product or this job". The order:
  * first the servers that a client can use (they answer, or they answer after sign-in or payment), then the servers
- * with more of the query's words in their name or title, then the stars of the repository, the npm downloads, and
+ * with more of the query's words in their own name (the part after the slash) or title, then the stars of the repository, the npm downloads, and
  * the smaller token cost. The list by token cost put the heaviest match first: a search for "notion" on 2026-12-31
  * gave a server of 120,000 tokens that only names Notion in its description, and the Notion servers from row four.
  * It reads the full-text matches, at most MATCH_CAP of them, and sorts them, as each search does. Pages go by number
@@ -1019,7 +1019,9 @@ export async function bestServers(query: Pick<ListQuery, 'status' | 'page' | 'pe
   const where = [...(status.sql ? [status.sql] : []), ...filter.where];
   const from = listFrom(filter.fts);
   const usable = ['ok', ...GATED_STATUSES];
-  const inName = words.map(() => "(instr(lower(name || ' ' || coalesce(title, '')), ?) > 0)").join(' + ');
+  // The server's own name is the part after the slash: the part before it is the publisher's namespace, and
+  // "io.github." there made each second server a match for "github".
+  const inName = words.map(() => "(instr(lower(substr(name, instr(name, '/') + 1) || ' ' || coalesce(title, '')), ?) > 0)").join(' + ');
   const perPage = Math.min(200, Math.max(10, query.perPage ?? 20));
   const page = Math.min(MAX_NUMBERED_PAGE, Math.max(1, query.page ?? 1));
   const sql = `SELECT ${LIST_COLUMNS} FROM ${from.sql} ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
